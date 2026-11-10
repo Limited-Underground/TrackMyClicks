@@ -47,5 +47,17 @@ using(var calibrationStore=new Store(Path.Combine(root,"calibration.db")))
     calibrated.Move(100 * 96 / .0254);
     Assert(calibrated.Achievements.First(a=>a.Id=="move100" ).Unlocked,"movement achievement respects configured PPI at threshold");
 }
+
+DashboardWindowSize Fit(double w,double h)=>DashboardSizing.Fit(w,h,1180,780,560,420);
+var small=Fit(900,700);
+Assert(small.Width==900 && small.Height==700 && small.MinimumWidth==560 && small.MinimumHeight==420,"initial dashboard fits 900x700 work area without changing minimum typography bounds");
+var hd=Fit(1280,720);Assert(hd.Width==1180 && hd.Height==720,"initial dashboard height respects 720 work area");
+var full=Fit(1920,1080);Assert(full.Width==1180 && full.Height==780,"large work area preserves configured initial size");
+var tiny=Fit(480,320);Assert(tiny.Width==480 && tiny.Height==320 && tiny.MinimumWidth==480 && tiny.MinimumHeight==320,"small work area never creates contradictory WPF min/max constraints");
+var unknown=Fit(double.NaN,0);Assert(unknown.Width==1180 && unknown.Height==780 && double.IsPositiveInfinity(unknown.MaximumWidth) && double.IsPositiveInfinity(unknown.MaximumHeight),"unavailable display metrics preserve passive startup geometry");
+var dpi=Fit(720,512);Assert(dpi.Width==720 && dpi.Height==512,"DIP work-area values are bounded without content scaling");
+var under=DashboardSizing.Fit(900,700,200,100,560,420);Assert(under.Width==560 && under.Height==420,"configured minimum is respected when room exists");
+bool invalidSize=false;try{DashboardSizing.Fit(900,700,double.NaN,780,560,420);}catch(ArgumentOutOfRangeException){invalidSize=true;}Assert(invalidSize,"invalid configured dimensions rejected before WPF assignment");
+
 Console.WriteLine($"{checks} focused checks passed. SQLite evidence: {path}");
 

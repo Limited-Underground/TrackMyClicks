@@ -54,6 +54,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         try
         {
+            // Initial geometry only; this does not show/activate the passive dashboard.
+            var area=SystemParameters.WorkArea;
+            var size=DashboardSizing.Fit(area.Width,area.Height,Width,Height,MinWidth,MinHeight);
+            MinWidth=size.MinimumWidth; MinHeight=size.MinimumHeight;
+            MaxWidth=size.MaximumWidth; MaxHeight=size.MaximumHeight;
+            Width=size.Width; Height=size.Height;
             instance=new Mutex(true,"Local\\LimitedUnderground.TrackMyClicks.V01",out bool first);
             if(!first) { Close(); return; }
             string path=Environment.GetEnvironmentVariable("TRACKMYCLICKS_DATA_DIR")

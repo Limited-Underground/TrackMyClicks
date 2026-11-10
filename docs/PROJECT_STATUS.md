@@ -6,6 +6,8 @@ The local dev/20261110 branch integrates preserved tray/tab source baseline 36eb
 
 Current behavior: passive tray-first startup, explicit dashboard opening, aggregate-only local counters, default-off notices for new profiles, compact tabs and virtualized reward history. Native input/tray/focus, final geometry/DPI and visible/paused CPU acceptance remain open in #5/#4/#2. Sharing #3 is still planned. Current source identity is the local Git branch/commit; canonical dirty work remains preserved.
 
+P13 adds a pure initial-window sizing policy: it bounds initial geometry to the available primary work area, retains configured geometry if display metrics are unavailable, and leaves input/privacy/persistence behavior unchanged. The original 80 host checks passed before the increment; eight new sizing checks make 88 (23 Core + 19 migration + 46 expansion), all passing. Debug and Release build with zero warnings/errors. These numeric DIP checks do not establish native geometry, multi-monitor or OS-DPI acceptance. TMC-0002 remains PARTIALLY IMPROVED for its prior hidden work; no foreground correction or CPU-budget pass is claimed.
+
 Reading route: [Architecture](ARCHITECTURE.md), [Interfaces](INTERFACES.md), [Build](BUILD.md), [Status](PROJECT_STATUS.md), [Recovery](RECOVERY.md). Host test/build results are recorded with the P13 local commits and report. Historical statements below do not authorize execution or override this current checkpoint.
 
 <details>

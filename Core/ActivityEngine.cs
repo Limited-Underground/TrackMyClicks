@@ -25,7 +25,8 @@ public sealed class ActivityEngine
     public Totals Lifetime { get; }
     public ActivityInsights Insights { get; }
     public bool Paused { get; set; }
-    public bool NotificationsEnabled { get; set; } = true;
+    // Modified for TMC-0005: popups require opt-in; saved 1/0 preferences remain authoritative.
+    public bool NotificationsEnabled { get; set; }
     public bool Metric { get; set; }
     public double PixelsPerInch { get; set; } = 96;
     public event Action<Achievement>? AchievementUnlocked;
@@ -42,7 +43,7 @@ public sealed class ActivityEngine
         this.store = store; this.clock = clock ?? (() => DateTime.Now); day = this.clock().ToString("yyyy-MM-dd");
         Today = store.ReadTotals(day); Lifetime = store.ReadTotals("lifetime"); unlocked = store.ReadAchievements();
         Paused = store.ReadSetting("paused") == "1";
-        NotificationsEnabled = store.ReadSetting("notifications") != "0"; Metric = store.ReadSetting("metric") == "1";
+        NotificationsEnabled = store.ReadSetting("notifications") == "1"; Metric = store.ReadSetting("metric") == "1";
         if (double.TryParse(store.ReadSetting("ppi"),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out double ppi) && ppi > 0 && double.IsFinite(ppi)) PixelsPerInch=ppi;
         Insights=new ActivityInsights(store,this.clock,day,Today,Lifetime,PixelsPerInch,rateClock);
     }

@@ -1,5 +1,18 @@
 # TrackMyClicks
 
+## Current local development checkpoint — November 10, 2026
+
+The local dev/20261110 branch integrates preserved tray/tab source baseline 36ebdde with public documentation main a325025 (merged PR #7). It is not published and is not a release. Owner P13 / D-017 permits host-only work; only the owner may run the native acceptance kit. No agent GUI/input-hook run is authorized here.
+
+Current behavior: passive tray-first startup, explicit dashboard opening, aggregate-only local counters, default-off notices for new profiles, compact tabs and virtualized reward history. Native input/tray/focus, final geometry/DPI and visible/paused CPU acceptance remain open in #5/#4/#2. Sharing #3 is still planned. Current source identity is the local Git branch/commit; canonical dirty work remains preserved.
+
+Reading route: [Architecture](docs/ARCHITECTURE.md), [Interfaces](docs/INTERFACES.md), [Build](docs/BUILD.md), [Status](docs/PROJECT_STATUS.md), [Recovery](docs/RECOVERY.md). Host test/build results are recorded with the P13 local commits and report. Historical statements below do not authorize execution or override this current checkpoint.
+
+<details>
+<summary>Preserved tray/source checkpoint (historical instructions)</summary>
+
+# TrackMyClicks
+
 [Apache License 2.0](LICENSE) · [Contributing](CONTRIBUTING.md) · [Build instructions](docs/BUILD.md) · [Current status](docs/PROJECT_STATUS.md)
 
 Copyright 2026 Nenad Bjelanovic. Limited Underground is the project brand and publisher.
@@ -39,3 +52,50 @@ Publication status, validation limits and the pickup route are in docs/PROJECT_S
 Performance qualification: the local tray-first candidate measured 1.17% hidden idle, 2.73% hidden callback activity and 1.04% hidden paused CPU, as percentages of one logical core, with approximately 116–121 MiB working set. Each 12-second sample followed 10 seconds of warmup; callback workload is synthetic, with no OS input injection. No dashboard HWND or layouts were created. These are short instrumented samples, not a CPU-budget pass. Earlier foreground tests showed high CPU associated with UI Automation dispatcher requests; the requesting client remains unidentified. Current visible/native input and tray interaction validation was stopped with physical Escape and remains pending. Concurrent processes in different Windows sessions sharing one profile are unsupported.
 
 License: original code is licensed under Apache License 2.0. See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md. Preserve applicable third-party notices when distributing runtimes. See docs/RELEASING.md before publishing a binary.
+
+</details>
+
+<details>
+<summary>Preserved published main documentation checkpoint (a325025)</summary>
+
+# TrackMyClicks
+
+**Every Click Counts.** Limited Underground is the project brand and publisher. Copyright 2026 Nenad Bjelanovic. [Apache License 2.0](LICENSE) · [Notices](NOTICE) · [Third-party obligations](THIRD-PARTY-NOTICES.md).
+
+**Product development remains frozen under the November 2, 2026 owner direction.** The functional baseline is version 0.3.0 at `60e0a7512033f3ce3af0d52e2545c46c409f8374`. The maintainer handoff records current authorization and acceptance. [Current status](docs/PROJECT_STATUS.md)
+
+## Start here
+
+| Need | Maintained route |
+| --- | --- |
+| Current owner, source, accepted evidence and next action | [Current status](docs/PROJECT_STATUS.md), [foundation reading path](docs/FOUNDATION.md) |
+| Purpose, requirements, architecture and remaining quality gates | [Architecture](docs/ARCHITECTURE.md), [quality requirements](docs/ARCHITECTURE.md#10-quality-requirements) |
+| Windows input, data/schema and packaging contracts | [Interfaces](docs/INTERFACES.md) |
+| Build prerequisites and Core versus desktop tests | [Build and testing](docs/BUILD.md) |
+| Declared source and generated-data recovery | [Recovery](docs/RECOVERY.md) |
+| Privacy boundaries and vulnerability reporting | [Security](SECURITY.md) |
+| Contributor/agent rules and future release procedure | [Contributing](CONTRIBUTING.md), [AGENTS](AGENTS.md), [Release](docs/RELEASING.md) |
+
+The [dedicated Project 17](https://github.com/orgs/Limited-Underground/projects/17) owns live task status. [Issue6](https://github.com/Limited-Underground/TrackMyClicks/issues/6) tracks this frozen foundation. Local documentation records evidence; it does not replace the Project or grant execution.
+
+## Product and source boundaries
+
+The Windows 11 x64 experimental baseline counts left/right/middle clicks, keyboard presses, pointer-coordinate distance and wheel activity. It provides daily/lifetime totals, visible pause, a tray menu, SQLite persistence, legacy badge compatibility and 51 tiered achievements, active-day streaks, six personal records, a rolling60-second click count and three deterministic daily challenges. A completed daily challenge grants25 points once; pauses do not create activity. Optional notices use Windows balloons. Distance is estimated using pixels per inch; calibration reinterprets historical raw distance. Wheel activity combines absolute vertical/horizontal deltas, 120 units per notch.
+
+The baseline opens its dashboard at startup and enables notices for new profiles. The separately preserved private overlay contains performance, compact-tab navigation and tray-first changes with notices off by default. Integration and native focus, input, tray, geometry, DPI and visible CPU acceptance remain open. Social sharing is planned in issue 3.
+
+## Evidence and remaining gates
+
+The accepted November 2 same-host Core recovery used fresh HTTPS source and declared installed SDK 10.0.303/targeting pack 10.0.11. Four Release build invocations and 106 actual assertions passed: 15 aggregate, 19 migration, 46 expansion, 26 external generated-data restore. The host inventory was 10.0.14; the executed CLR version was not separately traced. This is not a complete SDK archive, hermetic/new-machine reconstruction, desktop build, owner-data restore or binary-equality result. See [Recovery](docs/RECOVERY.md) for exact scope and private executor availability.
+
+Official Structurizr syntax/JSON/static export passed for the unchanged model. Its [six inspection errors](docs/architecture/README.md#retained-inspection-findings) remain visible; neither handbook presentation nor documentation review establishes architecture acceptance or ISO conformance.
+
+Foreground WPF CPU historically reached about 66–73% of one logical core. Low hidden-state samples do not establish visible low-resource operation or prove the screen-hijacking cause. These and the other [V1 readiness gaps](docs/PROJECT_STATUS.md#remaining-v1-readiness-gaps) remain disclosed, not resolved by this documentation.
+
+## Privacy and evaluation artifacts
+
+No key identities/content, passwords, clipboard contents, application/window names, browsing history or screenshots during normal tracking are persisted. Key identities exist transiently for repeat suppression. There are no accounts, telemetry, cloud services or application network calls. Aggregates and backups are local, unencrypted and potentially private. The normal profile is under `%LOCALAPPDATA%\Limited Underground\TrackMyClicks\activity.sqlite3`; it is never a foundation fixture. Save ticks are nominally five seconds, with no strict maximum loss bound. See [Interfaces](docs/INTERFACES.md) for migration/completeness limitations.
+
+Earlier V0.1/V0.2/V0.3 unsigned evaluation ZIPs and their evidence remain preserved privately; no supported public binary release is established. They require the complete application/runtime folders and notices. Historical launch/packaging recipes are in [Build](docs/BUILD.md) and [Release](docs/RELEASING.md), with execution boundaries intact. Secure desktops, other sessions and some protected/elevated applications may not be observable; concurrent sessions sharing one profile are unsupported.
+
+</details>

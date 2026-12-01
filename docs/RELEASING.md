@@ -1,6 +1,6 @@
 # Release procedure
 
-**November 3, 2026: product development remains frozen.** This is a future procedure, not current execution authority. No source commit/push/PR/merge, binary build/publication or release is authorized by the documentation task. Fresh scoped review and explicit named publication/release authority are required first. Earlier evaluation ZIPs remain private preserved artifacts.
+No release has been published yet. This is the procedure for a future release; each release needs a fresh review and my explicit approval as the maintainer. Earlier evaluation ZIPs remain private preserved artifacts.
 
 [Current status](PROJECT_STATUS.md) · [Build/testing](BUILD.md) · [Recovery](RECOVERY.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md).
 

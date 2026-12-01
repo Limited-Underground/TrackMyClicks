@@ -1,17 +1,27 @@
 # Contributing to TrackMyClicks
 
-**Product development remains frozen under the November 2, 2026 owner direction.** The foundation issue records accepted documentation and same-host Core recovery. Keep the public baseline and retained private overlays separate. Check the current handoff and dedicated Project for approved work. Obtain scoped review and applicable authority for publication, merge or release. [Status](docs/PROJECT_STATUS.md) · [Recovery](docs/RECOVERY.md) · [Issue 6](https://github.com/Limited-Underground/TrackMyClicks/issues/6)
+Thanks for helping. Contributions are welcome under the [Apache License 2.0](LICENSE); no separate contributor agreement is needed. Keep existing copyright and third-party notices, and describe what you changed in the pull request.
 
-Contributions are welcome under Apache License 2.0. Intentionally submitted contributions follow LICENSE; no additional contributor agreement is required. Retain existing copyright and third-party notices. Mark modified files appropriately and describe modifications in the pull request.
+## Before you start
 
-Read README.md and docs/PROJECT_STATUS.md first. The [dedicated Project](https://github.com/orgs/Limited-Underground/projects/17) owns task scope, status, priorities and owner decisions. Reuse an existing issue before adding work; record acceptance criteria and dependencies. Set In Progress while actively working and Done only after the task's acceptance criteria pass. A board status is not permission to publish a release.
+- Read [README](README.md) and [Current status](docs/PROJECT_STATUS.md).
+- Look for an existing issue in the [TrackMyClicks Project](https://github.com/orgs/Limited-Underground/projects/17). If there is none, open one with what should change and how we will know it works.
+- For anything that touches privacy, stored data or input handling, describe the plan in the issue first so I can review it before you build it.
 
-Before edits inspect the checkout, branch, dirty work and existing claims. Record the responsible worker and bounded edit scope in the issue. Preserve unrelated work and history. Use focused task branches from main and focused pull requests. Explain the resulting behavior, validation and limits. Obtain independent review for consequential privacy, persistence or publication changes; human release acceptance is separate.
+## Making the change
 
-Use C#/.NET 10 with nullable checking. Keep input callbacks small and memory-only; perform persistence and UI work outside hooks. Preserve local-only aggregate storage, visible pause, migration backups and once-only rewards. Do not add network activity or persist key identities, content, application names or window titles. Discuss new dependencies and their licenses before adoption.
+- C# on .NET 10 with nullable checking turned on.
+- Keep input callbacks small and memory-only. Do saving and screen updates outside the hooks.
+- Keep what users rely on: local-only totals, a visible pause, backups before database migrations, and rewards that are given exactly once.
+- No network activity. Never store key identities, typed text, application names or window titles.
+- Ask before adding a dependency; its license has to fit Apache 2.0.
 
-When separately authorized, build and test using [Build](docs/BUILD.md); Core-only and desktop/hook suites have different prerequisites. Use synthetic disposable profiles, never an owner's database. Update the existing status entry and affected instructions at handoff with source identity, verified outcomes, limitations, blockers and next action. Keep private logs, paths and databases outside Git. Report security problems using SECURITY.md.
+## Testing
 
-Publication must use a reviewed explicit file set and inspect committed history as well as the current tree. Never add a whole prototype folder blindly. No force pushes, unrelated publication or bypass of required checks. Release procedure is docs/RELEASING.md.
+Build the app and run the Core checks described in [Build](docs/BUILD.md). They use generated test data only. Use a throwaway profile for anything that starts the app; never test against a real activity database.
 
-Housekeeping is part of the task: remove only verified disposable task-owned output; preserve evidence, earlier artifacts and dirty source. Report temporary files removed, retained files/purpose, worktree status, evidence preserved and cleanup requiring approval. No cleanup by age or broad project-root deletion.
+## Pull requests
+
+One topic per pull request, branched from `main`. Name the issue (`Closes #n` or `Part of #n`), say what you ran and what passed, and note anything you could not check. Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
+Releases follow [docs/RELEASING.md](docs/RELEASING.md).

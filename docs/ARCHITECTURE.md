@@ -12,7 +12,7 @@ Intended quality goals: anonymous local-only tracking, passive desktop behavior 
 
 Windows 11 x64, C#/.NET 10, WPF; System.Windows.Forms is used for the tray icon/menu, not a second application. Windows winsqlite3.dll supplies SQLite. No external NuGet package, database service, account, telemetry or application network client is required by identified source. Official Apache 2.0 LICENSE, NOTICE and third-party runtime obligations must be retained.
 
-The November 2 freeze supersedes historical development permission. No SDK/framework migration, source refactor, owner-data use or runtime tracking is part of this foundation. Topic documentation and private preservation do not authorize publication of local overlays or a binary release.
+The November 2 freeze ended on December 1, 2026; development continues through issues and pull requests. No SDK/framework migration, source refactor, owner-data use or runtime tracking was part of this foundation. Topic documentation and private preservation do not authorize publication of local overlays or a binary release.
 
 ## 3. System Scope and Context
 

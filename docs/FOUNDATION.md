@@ -1,6 +1,6 @@
 # Foundation reading path
 
-**Product development remains frozen under the November 2, 2026 owner direction.** Check the maintainer handoff for current authority before tracking launches, builds, profile work, feature changes or release. [Status](PROJECT_STATUS.md)
+Development is active again (the November 2, 2026 freeze ended on December 1, 2026). Work goes through issues and pull requests as described in [Contributing](../CONTRIBUTING.md); releases still need my approval as the maintainer. [Status](PROJECT_STATUS.md)
 
 These documents cover functional baseline 0.3.0 at `60e0a7512033f3ce3af0d52e2545c46c409f8374`. The private overlay preserves performance, tab navigation and tray-first changes from TMC-0002, TMC-0004 and TMC-0005. Overlay integration remains pending.
 

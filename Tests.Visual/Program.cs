@@ -1,203 +1,210 @@
 // Copyright 2026 Nenad Bjelanovic
 // SPDX-License-Identifier: Apache-2.0
+// Modified for TMC-0004: fixed-shell navigation, physical viewport/DPI replay, hidden restore and reward regression.
+using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TrackMyClicks;
 using TrackMyClicks.Core;
-using Path = System.IO.Path;
-using File = System.IO.File;
-using Directory = System.IO.Directory;
+using IO=System.IO;
 
 internal static class Program
 {
+    private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public;
     private static int checks;
-    private static readonly List<string> results = new();
-    private static string evidence = "";
-    private static void Assert(bool condition, string name)
-    {
-        if(!condition) throw new InvalidOperationException("FAIL: " + name);
-        checks++; results.Add("PASS: " + name); Console.WriteLine(results[^1]);
-    }
-    private static T Field<T>(object target, string name) => (T)(target.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)?.GetValue(target) ?? throw new InvalidOperationException("Missing field " + name));
-    private static void Invoke(object target,string name) => target.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic,null,Type.EmptyTypes,null)!.Invoke(target,null);
-    private static T Control<T>(Window window,string name) where T:FrameworkElement => (T)(window.FindName(name) ?? throw new InvalidOperationException("Missing control " + name));
+    private static readonly List<string> results=new();
+    private static string output="";
+    private static T Field<T>(object target,string name)=>(T)target.GetType().GetField(name,Flags)!.GetValue(target)!;
+    private static T Control<T>(Window window,string name) where T:FrameworkElement=>(T)window.FindName(name);
+    private static void Invoke(object target,string name)=>target.GetType().GetMethod(name,Flags,null,Type.EmptyTypes,null)!.Invoke(target,null);
+    private static void Assert(bool condition,string name)
+    {if(!condition)throw new InvalidOperationException("FAIL: "+name);checks++;results.Add("PASS: "+name);Console.WriteLine(results[^1]);}
     private static void Pump()
     {
-        var frame=new DispatcherFrame();
-        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>frame.Continue=false));
-        Dispatcher.PushFrame(frame);
+        var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>frame.Continue=false));Dispatcher.PushFrame(frame);
     }
-    private static void Capture(Window window,string file,double scale=1)
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
-        window.UpdateLayout(); Pump();
-        var content=(FrameworkElement)window.Content;
-        int width=(int)Math.Ceiling(content.ActualWidth*scale), height=(int)Math.Ceiling(content.ActualHeight*scale);
-        var bitmap=new RenderTargetBitmap(width,height,96*scale,96*scale,PixelFormats.Pbgra32);
-        bitmap.Render(content);
-        var encoder=new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream=File.Create(Path.Combine(evidence,file)); encoder.Save(stream);
+        for(int n=0;n<VisualTreeHelper.GetChildrenCount(root);n++){var child=VisualTreeHelper.GetChild(root,n);yield return child;foreach(var nested in Descendants(child))yield return nested;}
     }
-    [STAThread]
-    public static int Main(string[] args)
+    private static object Viewport(MainWindow window,int width,int height,int dpi)
     {
-        evidence=Path.GetFullPath(args.FirstOrDefault() ?? Path.Combine("evidence","v03","ui-tests"));
-        Directory.CreateDirectory(evidence);
-        string data=Path.Combine(evidence,"ui-test-data",DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffZ"));
-        Environment.SetEnvironmentVariable("TRACKMYCLICKS_DATA_DIR",data);
-        Application? app=null; MainWindow? window=null;
+        nint hwnd=new WindowInteropHelper(window).Handle;
+        var rect=new NativeRect{Left=0,Top=0,Right=width,Bottom=height};
+        nint pointer=Marshal.AllocHGlobal(Marshal.SizeOf<NativeRect>());
+        try{Marshal.StructureToPtr(rect,pointer,false);SendMessage(hwnd,0x02E0,(nint)((dpi<<16)|dpi),pointer);}
+        finally{Marshal.FreeHGlobal(pointer);}
+        SetWindowPos(hwnd,0,0,0,width,height,0x14);window.UpdateLayout();Pump();window.UpdateLayout();Pump();
+        GetWindowRect(hwnd,out var physical);
+        var scale=VisualTreeHelper.GetDpi(window);
+        return new{width=physical.Right-physical.Left,height=physical.Bottom-physical.Top,requestedDpi=dpi,wpfDpi=scale.PixelsPerInchX,
+            osWindowDpi=GetDpiForWindow(hwnd),logicalWidth=window.ActualWidth,logicalHeight=window.ActualHeight,
+            method="Native WM_DPICHANGED replay in a disposable per-monitor-aware process; monitor settings unchanged."};
+    }
+    private static void Capture(Window window,string filename)
+    {
+        var element=(FrameworkElement)window.Content;var dpi=VisualTreeHelper.GetDpi(window);
+        var bitmap=new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth*dpi.DpiScaleX),(int)Math.Ceiling(element.ActualHeight*dpi.DpiScaleY),dpi.PixelsPerInchX,dpi.PixelsPerInchY,PixelFormats.Pbgra32);
+        bitmap.Render(element);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));using var file=IO.File.Create(IO.Path.Combine(output,filename));encoder.Save(file);
+    }
+    private static string[] DashboardNames=["GlobalToolbar","PauseButton","MinimizeButton","NavigationTabs","DashboardInsights","ActivityPanel","DashboardSummaries","DateText","LeftToday","LeftLifetime","RightToday","RightLifetime","MiddleToday","MiddleLifetime","KeysToday","KeysLifetime","DistanceToday","DistanceLifetime","ScrollToday","ScrollLifetime"];
+    private static object Bounds(MainWindow window)
+    {
+        var root=Control<Grid>(window,"ShellRoot");
+        return DashboardNames.Select(name=>
+        {
+            var element=Control<FrameworkElement>(window,name);var rect=element.TransformToAncestor(root).TransformBounds(new Rect(element.RenderSize));
+            return new{name,rect.X,rect.Y,rect.Width,rect.Height,fits=rect.Left>=-.6&&rect.Top>=-.6&&rect.Right<=root.ActualWidth+.6&&rect.Bottom<=root.ActualHeight+.6};
+        }).ToArray();
+    }
+    private static void CheckFit(MainWindow window,string label)
+    {
+        var root=Control<Grid>(window,"ShellRoot");
+        foreach(string name in DashboardNames)
+        {
+            var element=Control<FrameworkElement>(window,name);var rect=element.TransformToAncestor(root).TransformBounds(new Rect(element.RenderSize));
+            Assert(element.IsVisible&&rect.Width>0&&rect.Height>0&&rect.Left>=-.6&&rect.Top>=-.6&&rect.Right<=root.ActualWidth+.6&&rect.Bottom<=root.ActualHeight+.6,label+": "+name+" fits");
+        }
+        Assert(!Descendants(Control<Grid>(window,"DashboardView")).OfType<ScrollViewer>().Any(),label+": Dashboard has no ScrollViewer");
+        Assert(Control<System.Windows.Controls.Primitives.UniformGrid>(window,"ActivityRows").ActualHeight/6>=25.9,label+": activity rows retain readable height");
+        foreach(string name in DashboardNames.Where(n=>n.EndsWith("Today")||n.EndsWith("Lifetime")))
+        {
+            var block=Control<TextBlock>(window,name);
+            var text=new FormattedText(block.Text,CultureInfo.CurrentCulture,block.FlowDirection,new Typeface(block.FontFamily,block.FontStyle,block.FontWeight,block.FontStretch),block.FontSize,block.Foreground,VisualTreeHelper.GetDpi(block).PixelsPerDip);
+            Assert(text.WidthIncludingTrailingWhitespace<=block.ActualWidth+.7,label+": "+name+" text uncut");
+        }
+    }
+    private static void Seed(string path)
+    {
+        DateTime clock=DateTime.Today.AddDays(-3);using var store=new Store(IO.Path.Combine(path,"activity.sqlite3"));var engine=new ActivityEngine(store,()=>clock);
+        engine.NotificationsEnabled=false;
+        for(int i=0;i<3;i++){engine.KeyPress();clock=clock.AddDays(1);}
+        for(int i=0;i<1240;i++)engine.Click(TrackMyClicks.Core.MouseButton.Left);
+        for(int i=0;i<88;i++)engine.Click(TrackMyClicks.Core.MouseButton.Right);
+        for(int i=0;i<12;i++)engine.Click(TrackMyClicks.Core.MouseButton.Middle);
+        for(int i=0;i<5000;i++)engine.KeyPress();engine.Move(900*96/.0254);engine.Scroll(60000);engine.Paused=true;engine.Save();
+    }
+    [STAThread] private static int Main(string[] args)
+    {
+        if(!args.Contains("--interactive-layout")&&!args.Contains("--desktop"))
+        {Console.Error.WriteLine("Layout tests show/resize their own window. Explicitly pass --interactive-layout or --desktop.");return 2;}
+        output=IO.Path.GetFullPath(args.FirstOrDefault(a=>!a.StartsWith("--"))??IO.Path.Combine("evidence","compact-tabs","run-"+Guid.NewGuid().ToString("N")));
+        IO.Directory.CreateDirectory(output);
+        string profile=IO.Path.Combine(output,"profile-"+Guid.NewGuid().ToString("N"));
+        if(args.Contains("--desktop"))Seed(profile);
+        Environment.SetEnvironmentVariable("TRACKMYCLICKS_DATA_DIR",profile);
+        var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};MainWindow? window=null;
         try
         {
-            // Presentation tests do not request or alter any tracking engine behavior.
-            var clicks=new AchievementCard(new("click100","First century","100 mouse clicks",false));
-            var totals=new Totals { LeftClicks=10,RightClicks=15,MiddleClicks=25 };
-            clicks.Update(new("click100","First century","100 mouse clicks",false),totals,96);
-            Assert(clicks.ProgressPercent==50 && clicks.ProgressText.Contains("50") && !clicks.IsUnlocked,"click card aggregates all mouse buttons");
-            totals.LeftClicks=60; clicks.Update(new("click100","First century","100 mouse clicks",true),totals,96);
-            Assert(clicks.ProgressPercent==100 && clicks.IsUnlocked && clicks.PercentText=="Completed","completed card uses persisted unlock state");
-            totals.LeftClicks=500; clicks.Update(new("click100","First century","100 mouse clicks",true),totals,96);
-            Assert(clicks.ProgressPercent==100 && clicks.ProgressText=="100 / 100","completed card clamps display above target");
-            var move=new AchievementCard(new("move100","On the move","100m",false));
-            totals.DistancePixels=100*96/.0254;
-            move.Update(new("move100","On the move","100m",false),totals,192);
-            Assert(Math.Abs(move.ProgressPercent-50)<.0001,"movement card respects192 PPI calibration");
-            move.Update(new("move100","On the move","100m",true),totals,192);
-            Assert(move.IsUnlocked && move.ProgressPercent==100,"recalibration does not visually revoke earned badge");
-            var keys=new AchievementCard(new("key1000","Keyboard warm-up","1,000 keys",false));
-            totals.KeyPresses=250; keys.Update(new("key1000","Keyboard warm-up","1,000 keys",false),totals,96);
-            Assert(keys.ProgressPercent==25,"keyboard card target and progress");
-            int changes=0; keys.PropertyChanged+=(_,_)=>changes++;
-            keys.Update(new("key1000","Keyboard warm-up","1,000 keys",false),totals,96);
-            Assert(changes==0,"unchanged progress emits no redraw notifications");
-
-            app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
-            window=new MainWindow();
-            var engine=Field<ActivityEngine>(window,"engine");
-            if(engine is null) throw new InvalidOperationException("WPF engine not initialized");
-            Assert(true,"actual WPF window constructs with SQLite and hooks");
-            // Stop external inputs after proving hook installation; tests below target deterministic UI behavior.
-            Field<DispatcherTimer>(window,"timer").Stop();
-            ((IDisposable)Field<object>(window,"hooks")).Dispose();
-            window.Width=1710; window.Height=919; window.Show(); Pump();
-            Assert(Control<ItemsControl>(window,"AchievementCards").Items.Count==3,"default milestone view shows three cards");
-            Control<Button>(window,"ShowAllButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
-            var detail=Field<AchievementShowcase>(window,"showcase");
-            Assert(detail.IsVisible && Control<ItemsControl>(detail,"CategoryGroups").Items.Count==10,"Show all opens the dedicated showcase with all ten categories");
-            Assert(Control<ItemsControl>(window,"AchievementCards").Items.Count==3,"showcase preserves the existing three-card milestone preview");
-            Capture(detail,"showcase-initial.png");
-            Control<Button>(detail,"BackButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
-            Assert(!detail.IsVisible && window.IsVisible,"Back to dashboard closes showcase and returns to dashboard");
-            bool before=engine.Paused;
-            Control<Button>(window,"PauseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert(engine.Paused!=before,"pause button routes to existing tracking state");
-            Control<Button>(window,"PauseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert(engine.Paused==before,"resume button restores tracking state");
-            engine.Paused=false; engine.Click(TrackMyClicks.Core.MouseButton.Left); engine.Click(TrackMyClicks.Core.MouseButton.Right); engine.Click(TrackMyClicks.Core.MouseButton.Middle); engine.KeyPress(); engine.Move(96*12); engine.Scroll(120);
-            Invoke(window,"Render");
-            Assert(Control<TextBlock>(window,"LeftToday").Text=="1" && Control<TextBlock>(window,"RightToday").Text=="1" && Control<TextBlock>(window,"MiddleToday").Text=="1" && Control<TextBlock>(window,"KeysToday").Text=="1","activity table renders all original count categories");
-            var metric=Control<CheckBox>(window,"Metric"); metric.IsChecked=true;
-            Assert(engine.Metric && Control<TextBlock>(window,"DistanceToday").Text.Contains("m"),"metric control retains distance conversion");
-            var notifications=Control<CheckBox>(window,"Notifications"); notifications.IsChecked=false;
-            Assert(!engine.NotificationsEnabled,"notification control retains setting behavior");
-            var calibration=Control<TextBox>(window,"Calibration"); calibration.Text="192"; calibration.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
-            Assert(engine.PixelsPerInch==192,"calibration control retains valid value behavior");
-            Control<Button>(window,"CalibrationIncrease").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert(engine.PixelsPerInch==193 && calibration.Text=="193","calibration increase spin button reuses validation semantics");
-            Control<Button>(window,"CalibrationDecrease").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert(engine.PixelsPerInch==192 && calibration.Text=="192","calibration decrease spin button reuses validation semantics");
-            calibration.Text="invalid"; calibration.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
-            Assert(engine.PixelsPerInch==192 && calibration.Text=="192","invalid calibration is rejected without changing tracking");
-            metric.IsChecked=false; calibration.Text="96"; calibration.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
-            Assert(Control<ItemsControl>(window,"DailyChallengeCards").Items.Count==3,"dashboard presents three daily challenges");
-            Assert(Control<ItemsControl>(window,"PersonalRecordCards").Items.Count==6,"dashboard presents six dated personal records");
-            Assert(Control<TextBlock>(window,"StreakCurrentText").Text=="1 day","dashboard displays actual current activity streak");
-            Assert(Control<TextBlock>(window,"ClickRateText").Text=="3" && Control<TextBlock>(window,"ClickRateBestText").Text=="3","speedometer displays observed clicks without startup extrapolation");
-            Assert(Enum.GetValues<AchievementTier>().Select(t=>ExpansionPalette.Hex(t.ToString())).Distinct().Count()==5,"all five badge tiers have distinct native colors");
-            string unchangedFact=Control<TextBlock>(window,"FunnyFactText").Text;
-            Invoke(window,"Render"); Assert(Control<TextBlock>(window,"FunnyFactText").Text==unchangedFact,"facts do not churn on every dashboard render");
-            Capture(window,"dashboard-1710x919.png");
-            long expectedClicks=3,expectedKeys=1; double expectedScroll=1;
-            var goal=engine.Insights.DailyChallenges.First(c=>c.Metric!=InsightMetric.ClickRate);
-            double remaining=Math.Max(0,goal.Target-goal.Current);
+            window=new MainWindow();var engine=Field<ActivityEngine>(window,"engine");
+            Field<DispatcherTimer>(window,"timer").Stop();((IDisposable)Field<object>(window,"hooks")).Dispose();
+            window.Show();Pump();
+            if(args.Contains("--desktop"))return Desktop(app,window,profile);
+            var nav=Control<TabControl>(window,"NavigationTabs");
+            Assert(window.Content is Grid,"application shell is a fixed Grid");
+            Assert(nav.Items.Count==5,"five primary navigation tabs exist");
+            Assert(nav.SelectedItem==Control<TabItem>(window,"DashboardTab"),"Dashboard is the default view");
+            foreach(string tab in new[]{"Dashboard","Achievements","Challenges","Records","Settings"})
+            {
+                nav.SelectedItem=Control<TabItem>(window,tab+"Tab");Pump();
+                Assert(Control<Button>(window,"PauseButton").IsVisible&&Control<Button>(window,"MinimizeButton").IsVisible,tab+": global controls visible");
+                bool paused=engine.Paused;Control<Button>(window,"PauseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(engine.Paused!=paused,tab+": pause/resume responds");Control<Button>(window,"PauseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert(engine.Paused==paused,tab+": tracking state restores");
+            }
+            nav.SelectedItem=Control<TabItem>(window,"DashboardTab");Control<Button>(window,"ShowAllButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
+            Assert(nav.SelectedItem==Control<TabItem>(window,"AchievementsTab"),"View achievements navigates in the existing window");
+            Assert(app.Windows.Count==1,"navigation creates no extra window");
+            Assert(Control<ItemsControl>(window,"AchievementCategoryGroups").Items.Count==10,"all ten achievement categories remain available");
+            Assert(Field<Dictionary<string,ExpansionCard>>(window,"badgeViews").Count==51,"all 51 tiered achievement cards remain available");
+            Assert(Control<ItemsControl>(window,"DailyChallengeCards").Items.Count==3,"three daily challenges remain available");
+            Assert(Control<ItemsControl>(window,"PersonalRecordCards").Items.Count==6,"all six dated personal records remain available");
+            engine.Paused=false;engine.Click(TrackMyClicks.Core.MouseButton.Left);engine.Click(TrackMyClicks.Core.MouseButton.Right);engine.Click(TrackMyClicks.Core.MouseButton.Middle);engine.KeyPress();engine.Move(96*12);engine.Scroll(120);Invoke(window,"Render");
+            long expectedClicks=3,expectedKeys=1;double expectedScroll=1;
+            nav.SelectedItem=Control<TabItem>(window,"DashboardTab");Pump();
+            Assert(Control<TextBlock>(window,"LeftToday").Text=="1"&&Control<TextBlock>(window,"RightToday").Text=="1"&&Control<TextBlock>(window,"MiddleToday").Text=="1"&&Control<TextBlock>(window,"KeysToday").Text=="1","dashboard retains original activity counters");
+            Assert(Control<TextBlock>(window,"ClickRateText").Text=="3","observed rolling rate is retained");
+            nav.SelectedItem=Control<TabItem>(window,"SettingsTab");Pump();
+            Control<CheckBox>(window,"Metric").IsChecked=true;Assert(engine.Metric,"metric preference still routes to engine");
+            Control<CheckBox>(window,"Notifications").IsChecked=false;Assert(!engine.NotificationsEnabled,"notification preference still routes to engine");
+            var calibration=Control<TextBox>(window,"Calibration");calibration.Text="192";calibration.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));Assert(engine.PixelsPerInch==192,"calibration updates");
+            Control<Button>(window,"CalibrationIncrease").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Assert(engine.PixelsPerInch==193,"calibration increase works");
+            Control<Button>(window,"CalibrationDecrease").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Assert(engine.PixelsPerInch==192,"calibration decrease works");
+            calibration.Text="invalid";calibration.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));Assert(engine.PixelsPerInch==192&&calibration.Text=="192","invalid calibration is rejected");
+            calibration.Text="96";calibration.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));Control<CheckBox>(window,"Metric").IsChecked=false;
+            var goal=engine.Insights.DailyChallenges.First(c=>c.Metric!=InsightMetric.ClickRate);double remain=Math.Max(0,goal.Target-goal.Current);
             switch(goal.Metric)
             {
-                case InsightMetric.Clicks: long clickDelta=(long)Math.Ceiling(remaining); for(long n=0;n<clickDelta;n++)engine.Click(TrackMyClicks.Core.MouseButton.Left); expectedClicks+=clickDelta; break;
-                case InsightMetric.Keyboard: long keyDelta=(long)Math.Ceiling(remaining); for(long n=0;n<keyDelta;n++)engine.KeyPress(); expectedKeys+=keyDelta; break;
-                case InsightMetric.MovementMeters: engine.Move(remaining*engine.PixelsPerInch/.0254+1); break;
-                case InsightMetric.Scroll: int delta=(int)Math.Ceiling(remaining*120);engine.Scroll(delta);expectedScroll+=delta/120d;break;
-                default:throw new InvalidOperationException("Unexpected challenge metric");
+                case InsightMetric.Clicks:long nc=(long)Math.Ceiling(remain);for(long n=0;n<nc;n++)engine.Click(TrackMyClicks.Core.MouseButton.Left);expectedClicks+=nc;break;
+                case InsightMetric.Keyboard:long nk=(long)Math.Ceiling(remain);for(long n=0;n<nk;n++)engine.KeyPress();expectedKeys+=nk;break;
+                case InsightMetric.MovementMeters:engine.Move(remain*engine.PixelsPerInch/.0254+1);break;
+                case InsightMetric.Scroll:int ds=(int)Math.Ceiling(remain*120);engine.Scroll(ds);expectedScroll+=ds/120d;break;
+                default:throw new InvalidOperationException("Unknown goal metric");
             }
-            Invoke(window,"Render"); Pump();
-            var goalCard=Control<ItemsControl>(window,"DailyChallengeCards").Items.Cast<ExpansionCard>().Single(c=>c.Id==goal.Id);
-            Assert(goalCard.IsUnlocked && goalCard.ProgressPercent==100 && goalCard.DetailText.Contains("25 points"),"real tracked activity completes the visible challenge and its reward state");
-            Assert(engine.Insights.TotalPoints==25 && Control<TextBlock>(window,"RewardPointsText").Text=="25","dashboard reflects exactly one durable challenge reward");
-            var viewportLower=(ScrollViewer)window.Content;viewportLower.ScrollToBottom();Pump();Capture(window,"dashboard-challenges-records-facts.png");viewportLower.ScrollToTop();Pump();
-            Control<Button>(window,"ShowAllButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
-            detail=Field<AchievementShowcase>(window,"showcase");
-            Assert(Control<ItemsControl>(detail,"ChallengeItems").Items.Cast<ExpansionCard>().Any(c=>c.Id==goal.Id && c.IsUnlocked),"showcase includes completed daily challenge receipts");
-            Assert(Control<TextBlock>(detail,"SummaryText").Text.Contains("25 points"),"showcase lifetime summary includes earned points");
-            Capture(detail,"showcase-awards.png");
-            var detailScroll=Control<ScrollViewer>(detail,"ShowcaseScroll");detailScroll.ScrollToBottom();Pump();Capture(detail,"showcase-streak-diamond.png");
-            detail.Width=800;detail.Height=650;Pump();Capture(detail,"showcase-narrow.png");
-            Assert(Control<FrameworkElement>(detail,"ShowcaseRoot").ActualWidth>0,"dedicated achievement showcase resizes with scrollable content");
-            Control<Button>(detail,"BackButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
-            var firstCard=Field<List<AchievementCard>>(window,"achievementCards")[0];
-            firstCard.Update(new Achievement(firstCard.Id,firstCard.Title,firstCard.Description,true),engine.Lifetime,engine.PixelsPerInch); Pump();
-            var presenter=(ContentPresenter)Control<ItemsControl>(window,"AchievementCards").ItemContainerGenerator.ContainerFromIndex(0);
-            var surface=(Border)presenter.ContentTemplate.FindName("AchievementSurface",presenter);
-            Assert(surface.Background is SolidColorBrush completedBrush && completedBrush.Color==Color.FromRgb(23,59,56),"earned achievement applies distinct completed card styling");
-            Capture(window,"completed-achievement.png");
-            Invoke(window,"Render");
-            window.Width=1000; window.Height=760; Pump(); Capture(window,"dashboard-1000x760.png");
-            Assert(Grid.GetRow(Control<FrameworkElement>(window,"RightStack"))==1,"narrow layout stacks settings and milestones below activity");
-            window.Width=900; window.Height=700; Pump(); Capture(window,"dashboard-900x700.png");
-            Assert(window.ActualWidth>=900 && window.ActualHeight>=700,"minimum requested window size remains available");
-            window.Width=1710; window.Height=919; Pump();
-            // Simulate a1710x919 physical viewport at scaled Windows DPI by shrinking logical dimensions.
-            // The test lowers MinHeight only to stress scrolling below the product's supported minimum.
-            window.MinWidth=0; window.MinHeight=0;
-            foreach(double dpiScale in new[]{1.25,1.5})
+            Invoke(window,"Render");Assert(engine.Insights.TotalPoints==25,"one completed challenge awards 25 points");
+            Assert(Control<ItemsControl>(window,"ChallengeHistoryCards").Items.Cast<ExpansionCard>().Any(c=>c.Id==goal.Id&&c.IsUnlocked),"completed reward appears in challenge history");
+            nav.SelectedItem=Control<TabItem>(window,"DashboardTab");Pump();
+            Assert(Control<TextBlock>(window,"ChallengeSummaryText").Text.Contains("1 of 3"),"Dashboard summarizes completed challenges");
+            var cases=new List<object>();
+            foreach(var size in new[]{(900,700),(1280,720),(1920,1080)})foreach(int dpi in new[]{96,120,144})
             {
-                window.Width=1710/dpiScale; window.Height=919/dpiScale; Pump();
-                Invoke(window,"UpdateResponsiveLayout"); window.UpdateLayout();
-                var root=Control<FrameworkElement>(window,"RootLayout");
-                var viewport=(ScrollViewer)window.Content;
-                Assert(root.ActualWidth<=viewport.ViewportWidth+.5,"scaled logical layout fits viewport at"+dpiScale);
-                Capture(window,dpiScale==1.25?"dashboard-dpi125.png":"dashboard-dpi150.png",dpiScale);
+                var viewport=Viewport(window,size.Item1,size.Item2,dpi);string label=$"{size.Item1}x{size.Item2}-{dpi}dpi";
+                Assert(Math.Abs(VisualTreeHelper.GetDpi(window).PixelsPerInchX-dpi)<.1,label+": actual WPF DPI changed");
+                CheckFit(window,label);Capture(window,"dashboard-"+label+".png");cases.Add(new{label,viewport,bounds=Bounds(window)});
             }
-            window.Width=1710; window.Height=919; window.MinWidth=900; window.MinHeight=700; Pump();
-            Assert(File.Exists(Path.Combine(evidence,"dashboard-dpi125.png")) && File.Exists(Path.Combine(evidence,"dashboard-dpi150.png")),"vector WPF rendering captured at125% and150% DPI");
-            window.GetType().GetMethod("TrayClick",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,new object?[]{window,new RoutedEventArgs()}); Pump();
-            Assert(!window.IsVisible,"minimize-to-tray retains hide behavior");
-            Invoke(window,"Restore"); Pump();
-            Assert(window.IsVisible && window.WindowState==WindowState.Normal,"tray restore method restores normal visible window");
-            engine.Paused=true; Invoke(window,"Render"); window.Close(); window=null;
-            using(var store=new Store(Path.Combine(data,"activity.sqlite3")))
+            IO.File.WriteAllText(IO.Path.Combine(output,"viewport-results.json"),JsonSerializer.Serialize(cases,new JsonSerializerOptions{WriteIndented=true}));
+            Viewport(window,900,700,96);
+            foreach(string tab in new[]{"Achievements","Challenges","Records","Settings"}){nav.SelectedItem=Control<TabItem>(window,tab+"Tab");Pump();Capture(window,tab.ToLowerInvariant()+"-900x700.png");}
+            nav.SelectedItem=Control<TabItem>(window,"DashboardTab");Pump();
+            string old=Control<TextBlock>(window,"LeftToday").Text;Control<Button>(window,"MinimizeButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();Assert(!window.IsVisible,"minimize hides to tray");
+            engine.Click(TrackMyClicks.Core.MouseButton.Left);engine.KeyPress();expectedClicks++;expectedKeys++;Invoke(window,"Tick");Assert(Control<TextBlock>(window,"LeftToday").Text==old,"hidden presentation remains deferred");
+            Invoke(window,"TogglePause");var tray=Field<object>(window,"tray");Assert(engine.Paused&&((string)tray.GetType().GetProperty("Text")!.GetValue(tray)!).Contains("Paused"),"hidden pause retains tray state");
+            engine.Click(TrackMyClicks.Core.MouseButton.Left);engine.KeyPress();Assert(engine.Lifetime.Clicks==expectedClicks&&engine.Lifetime.KeyPresses==expectedKeys,"hidden paused input remains excluded");
+            Invoke(window,"TogglePause");Invoke(window,"Restore");Pump();Assert(window.IsVisible&&window.WindowState==WindowState.Normal,"restore returns normal window");
+            Assert(Control<TextBlock>(window,"LeftToday").Text==engine.Today.LeftClicks.ToString("N0")&&Control<TextBlock>(window,"KeysToday").Text==engine.Today.KeyPresses.ToString("N0"),"restore catches up counts immediately");
+            Assert(Control<TextBlock>(window,"ClickRateText").Text==engine.Insights.CurrentClicksPerMinute.ToString("N0"),"restore catches up live rate");
+            engine.Paused=true;window.Close();window=null;
+            using(var store=new Store(IO.Path.Combine(profile,"activity.sqlite3")))
             {
-                var restored=new ActivityEngine(store);
-                Assert(restored.Lifetime.Clicks==expectedClicks && restored.Lifetime.KeyPresses==expectedKeys && Math.Abs(restored.Lifetime.ScrollUnits-expectedScroll)<.0001,"redesigned window shutdown preserves all tracked aggregates");
-                Assert(restored.Paused && !restored.NotificationsEnabled && !restored.Metric && restored.PixelsPerInch==96,"redesigned settings and pause survive SQLite restart");
-                Assert(restored.Insights.TotalPoints==25 && restored.Insights.CompletedChallenges.Any(c=>c.Id==goal.Id),"visible challenge reward and receipt survive real window close and SQLite restart");
+                var restored=new ActivityEngine(store);Assert(restored.Lifetime.Clicks==expectedClicks&&restored.Lifetime.KeyPresses==expectedKeys&&Math.Abs(restored.Lifetime.ScrollUnits-expectedScroll)<.0001,"close/restart preserves aggregates");
+                Assert(restored.Paused&&!restored.NotificationsEnabled&&!restored.Metric&&restored.PixelsPerInch==96,"close/restart preserves settings");
+                Assert(restored.Insights.TotalPoints==25&&restored.Insights.CompletedChallenges.Any(c=>c.Id==goal.Id),"close/restart preserves once-only reward");
             }
-            Console.WriteLine($"{checks} WPF presentation/integration checks passed.");
-            return 0;
+            Console.WriteLine($"{checks} fixed-shell WPF checks passed.");return 0;
         }
-        catch(TargetInvocationException ex) { return Fail(ex.InnerException ?? ex); }
-        catch(Exception ex) { return Fail(ex); }
-        finally
-        {
-            try { window?.Close(); } catch(Exception ex) { results.Add("Close failed: "+ex.Message); }
-            app?.Shutdown();
-            File.WriteAllLines(Path.Combine(evidence,"results.txt"),results.Append($"{checks} checks passed."));
-        }
+        catch(Exception ex){Console.Error.WriteLine(ex);results.Add(ex.ToString());return 1;}
+        finally{window?.Close();app.Shutdown();IO.File.WriteAllLines(IO.Path.Combine(output,"results.txt"),results.Append($"{checks} checks passed."));}
     }
-    private static int Fail(Exception ex) { Console.Error.WriteLine(ex); results.Add(ex.ToString()); return 1; }
+    private static int Desktop(Application app,MainWindow window,string profile)
+    {
+        window.Title="TrackMyClicks · Layout validation";var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(200)};string last="";
+        IO.File.WriteAllText(IO.Path.Combine(output,"desktop-process.json"),JsonSerializer.Serialize(new{pid=Environment.ProcessId,hwnd=new WindowInteropHelper(window).Handle.ToInt64(),profile=IO.Path.GetFileName(profile)}));
+        timer.Tick+=(_,_)=>
+        {
+            string command=IO.Path.Combine(output,"desktop-command.json");if(!IO.File.Exists(command))return;
+            try
+            {
+                string json=IO.File.ReadAllText(command);if(json==last)return;last=json;using var request=JsonDocument.Parse(json);var r=request.RootElement;
+                if(r.TryGetProperty("close",out var close)&&close.GetBoolean()){timer.Stop();window.Close();app.Shutdown();return;}
+                window.Show();window.WindowState=WindowState.Normal;
+                string tab=r.GetProperty("tab").GetString()!;Control<TabControl>(window,"NavigationTabs").SelectedItem=Control<TabItem>(window,tab+"Tab");
+                var viewport=Viewport(window,r.GetProperty("width").GetInt32(),r.GetProperty("height").GetInt32(),r.GetProperty("dpi").GetInt32());Invoke(window,"Render");window.UpdateLayout();Pump();
+                IO.File.WriteAllText(IO.Path.Combine(output,"desktop-ready.json"),JsonSerializer.Serialize(new{id=r.GetProperty("id").GetString(),tab,visible=window.IsVisible,state=window.WindowState.ToString(),hwnd=new WindowInteropHelper(window).Handle.ToInt64(),viewport,bounds=tab=="Dashboard"?Bounds(window):null},new JsonSerializerOptions{WriteIndented=true}));
+            }
+            catch(Exception ex){IO.File.WriteAllText(IO.Path.Combine(output,"desktop-error.txt"),ex.ToString());}
+        };
+        timer.Start();app.Run(window);return 0;
+    }
+    [StructLayout(LayoutKind.Sequential)]private struct NativeRect{public int Left,Top,Right,Bottom;}
+    [DllImport("user32.dll")]private static extern nint SendMessage(nint hwnd,uint message,nint wp,nint lp);
+    [DllImport("user32.dll")]private static extern bool SetWindowPos(nint hwnd,nint insert,int x,int y,int width,int height,uint flags);
+    [DllImport("user32.dll")]private static extern bool GetWindowRect(nint hwnd,out NativeRect rect);
+    [DllImport("user32.dll")]private static extern uint GetDpiForWindow(nint hwnd);
 }
-
-
-
-
-

@@ -1,5 +1,8 @@
 // Copyright 2026 Nenad Bjelanovic
 // SPDX-License-Identifier: Apache-2.0
+// Modified for TMC-0002: defer hidden dashboard presentation and refresh immediately on restore.
+// Modified for TMC-0004: keep global controls and present secondary information through tabs.
+// Modified for TMC-0005: passive startup/error paths and explicit user-only dashboard restore.
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -34,33 +37,38 @@ public partial class MainWindow : Window
     private bool ready,closing,trackingFailed;
     private Mutex? instance;
     private string lastRender="";
-    private readonly List<AchievementCard> achievementCards=new();
     private readonly Dictionary<string,ExpansionCard> badgeViews=new(StringComparer.Ordinal);
     private readonly Dictionary<string,ExpansionCard> challengeViews=new(StringComparer.Ordinal);
     private readonly ObservableCollection<ExpansionCard> dailyChallengeViews=new();
     private readonly ObservableCollection<ExpansionCard> showcaseChallengeViews=new();
     private readonly List<RecordCard> recordViews=new();
-    private AchievementShowcase? showcase;
     private readonly List<string> notices=new();
     private int factIndex;
     private double lastFactAt=double.NegativeInfinity;
     private static double MonotonicNow()=>(double)Stopwatch.GetTimestamp()/Stopwatch.Frequency;
+    internal bool IsTrackingReady=>ready&&!closing;
+    internal Exception? StartupFailure { get; private set; }
 
     public MainWindow()
     {
         InitializeComponent();
         try
         {
+            // Initial geometry only; this does not show/activate the passive dashboard.
+            var area=SystemParameters.WorkArea;
+            var size=DashboardSizing.Fit(area.Width,area.Height,Width,Height,MinWidth,MinHeight);
+            MinWidth=size.MinimumWidth; MinHeight=size.MinimumHeight;
+            MaxWidth=size.MaximumWidth; MaxHeight=size.MaximumHeight;
+            Width=size.Width; Height=size.Height;
             instance=new Mutex(true,"Local\\LimitedUnderground.TrackMyClicks.V01",out bool first);
-            if(!first) { System.Windows.MessageBox.Show("TrackMyClicks is already running. Open it from the tray."); Close(); return; }
+            if(!first) { Close(); return; }
             string path=Environment.GetEnvironmentVariable("TRACKMYCLICKS_DATA_DIR")
                 ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Limited Underground","TrackMyClicks");
             Directory.CreateDirectory(path);
             store=new Store(Path.Combine(path,"activity.sqlite3"));
             engine=new ActivityEngine(store,()=>trackingTime);
-            achievementCards.AddRange(engine.Achievements.Select(a=>new AchievementCard(a)));
-            AchievementCards.ItemsSource=achievementCards.Take(3).ToArray();
             DailyChallengeCards.ItemsSource=dailyChallengeViews;
+            ChallengeHistoryCards.ItemsSource=showcaseChallengeViews;
             foreach(string id in new[]{"clicks","keys","movement","scroll","cpm","streak"})
             {
                 var record=engine.Insights.Records.Single(r=>r.Id==id);
@@ -91,17 +99,17 @@ public partial class MainWindow : Window
             hooks.Move+=d=> { PrepareInput(); if(!engine.Paused) distance+=d; };
             hooks.Scroll+=d=> { PrepareInput(); if(!engine.Paused) scroll+=Math.Abs(d); };
             ready=true;
+            IsVisibleChanged+=(_,_)=> { if(IsVisible)Render(); };
             timer.Tick+=(_,_)=>Tick();
             timer.Start();
             Render();
-            SizeChanged+=(_,_)=>UpdateResponsiveLayout();
-            UpdateResponsiveLayout();
-            StateChanged+=(_,_)=> { if(WindowState==WindowState.Minimized) { showcase?.Close(); Hide(); } };
+            StateChanged+=(_,_)=> { if(WindowState==WindowState.Minimized)Hide(); };
             SaveText.Text="Saved locally every 5 seconds · "+path;
         }
         catch(Exception ex)
         {
-            System.Windows.MessageBox.Show("TrackMyClicks could not start safely.\n"+ex.Message,"Startup failed");
+            StartupFailure=ex;
+            Console.Error.WriteLine("TrackMyClicks could not start safely: "+ex.Message);
             Close();
         }
     }
@@ -148,6 +156,8 @@ public partial class MainWindow : Window
     {
         try
         {
+            if(hooks?.CallbackFailure is Exception hookFailure)
+                throw new IOException("Input observation failed; tracking stopped.",hookFailure);
             Drain();
             if(++ticks%10==0) engine.Save();
             Render();
@@ -155,14 +165,14 @@ public partial class MainWindow : Window
         }
         catch(Exception ex)
         {
-            trackingFailed=true;
-            engine.Paused=true;
-            timer.Stop();
-            hooks?.Dispose();
-            SaveText.Text="Tracking stopped: "+ex.Message;
-            PauseButton.IsEnabled=false;
-            Render();
+            StopTracking(ex);
         }
+    }
+    private void StopTracking(Exception ex)
+    {
+        trackingFailed=true;engine.Paused=true;timer.Stop();hooks?.Dispose();
+        SaveText.Text="Tracking stopped: "+ex.Message;PauseButton.IsEnabled=false;
+        Render();
     }
 
     private string Distance(double pixels)=>Meters(pixels/engine.PixelsPerInch*.0254);
@@ -231,13 +241,14 @@ public partial class MainWindow : Window
                 achievement.ProgressPercent,achievement.Unlocked,achievement.Unlocked?"Unlocked":nextTierIds.Contains(achievement.Id)?"Next tier":"Locked",
                 date,ExpansionPalette.Hex(achievement.Tier.ToString()));
         }
-        foreach(var preview in achievementCards)
-            preview.Update(expanded.Single(a=>a.Id==preview.Id));
+        if(AchievementCategoryGroups.ItemsSource is null)
+            AchievementCategoryGroups.ItemsSource=badgeViews.Values.GroupBy(b=>b.Group)
+                .Select(g=>new ShowcaseCategory(g.Key,g.ToArray())).ToArray();
         var current=insights.DailyChallenges.Select(ChallengeView).ToArray();
         SyncCards(dailyChallengeViews,current);
-        var history=insights.DailyChallenges.Concat(insights.CompletedChallenges)
-            .DistinctBy(c=>c.Id).Select(ChallengeView).ToArray();
+        var history=insights.CompletedChallenges.Select(ChallengeView).ToArray();
         SyncCards(showcaseChallengeViews,history);
+        ChallengeHistoryEmptyText.Visibility=history.Length==0?Visibility.Visible:Visibility.Collapsed;
         foreach(var view in recordViews)
         {
             var record=insights.Records.Single(r=>r.Id==view.Id);
@@ -254,15 +265,25 @@ public partial class MainWindow : Window
             FunnyFactText.Text=insights.GetFunnyFact(factIndex++);
             lastFactAt=now;
         }
-        showcase?.UpdateSummary(Summary());
+        AchievementsSummaryText.Text=Summary();
+        var recent=expanded.Where(a=>a.Unlocked).OrderByDescending(a=>a.UnlockedAt).FirstOrDefault();
+        RecentAchievementText.Text=recent is null?"Your first milestone is ahead":$"{recent.Title} · {recent.Tier}";
+        ChallengeSummaryText.Text=$"{insights.DailyChallenges.Count(c=>c.Completed)} of 3 complete · {insights.TotalPoints:N0} points";
     }
     private void Render()
     {
         if(!ready)return;
+        UpdateTrayStatus();
+        // Sampling, rate expiry, achievements and saving continue in Drain/Tick while hidden.
+        // Only presentation is deferred; keep tray pause state current without rebuilding the view.
+        if(!IsVisible || WindowState==WindowState.Minimized)
+        {
+            return;
+        }
         if(!trackingFailed)engine.RefreshInsights();
         RenderExpansion();
         var today=engine.Today; var lifetime=engine.Lifetime;
-        string signature=$"{today.LeftClicks}|{today.RightClicks}|{today.MiddleClicks}|{today.KeyPresses}|{Distance(today.DistancePixels)}|{today.ScrollUnits:N1}|{lifetime.LeftClicks}|{lifetime.RightClicks}|{lifetime.MiddleClicks}|{lifetime.KeyPresses}|{Distance(lifetime.DistancePixels)}|{lifetime.ScrollUnits:N1}|{engine.Paused}|{engine.Metric}|{DateTime.Today:O}";
+        string signature=$"{today.LeftClicks}|{today.RightClicks}|{today.MiddleClicks}|{today.KeyPresses}|{Distance(today.DistancePixels)}|{today.ScrollUnits:N1}|{lifetime.LeftClicks}|{lifetime.RightClicks}|{lifetime.MiddleClicks}|{lifetime.KeyPresses}|{Distance(lifetime.DistancePixels)}|{lifetime.ScrollUnits:N1}|{engine.Paused}|{engine.Metric}|{trackingFailed}|{DateTime.Today:O}";
         if(signature==lastRender)return;
         lastRender=signature;
         LeftToday.Text=$"{today.LeftClicks:N0}"; LeftLifetime.Text=$"{lifetime.LeftClicks:N0}";
@@ -272,29 +293,26 @@ public partial class MainWindow : Window
         DistanceToday.Text=Distance(today.DistancePixels); DistanceLifetime.Text=Distance(lifetime.DistancePixels);
         ScrollToday.Text=$"{today.ScrollUnits:N1}"; ScrollLifetime.Text=$"{lifetime.ScrollUnits:N1}";
         DateText.Text=DateTime.Now.ToString("dddd, MMMM d, yyyy");
-        StatusText.Text=engine.Paused?"Paused":"Tracking locally";
-        PauseLabel.Text=engine.Paused?"Resume tracking":"Pause tracking";
+        StatusText.Text=trackingFailed?"Tracking stopped":engine.Paused?"Paused":"Tracking locally";
+        StatusIndicator.Fill=ExpansionPalette.Brush(trackingFailed?"#FF6F84":engine.Paused?"#FFD15B":"#27E6AF");
+        StatusText.Foreground=StatusIndicator.Fill;
+        PauseLabel.Text=trackingFailed?"Tracking stopped":engine.Paused?"Resume tracking":"Pause tracking";
         PauseIcon.Data=(Media.Geometry)FindResource(engine.Paused?"PlayGeometry":"PauseGeometry");
         System.Windows.Automation.AutomationProperties.SetName(PauseButton,PauseLabel.Text);
-        if(tray!=null)tray.Text=engine.Paused?"TrackMyClicks · Paused":"TrackMyClicks · Tracking";
+    }
+    private void UpdateTrayStatus()
+    {
+        string text=trackingFailed?"TrackMyClicks · Stopped (open dashboard for details)":engine.Paused?"TrackMyClicks · Paused":"TrackMyClicks · Tracking";
+        if(tray is not null && tray.Text!=text)tray.Text=text;
     }
     private void ShowAllClick(object sender,RoutedEventArgs e)
     {
-        Render();
-        if(showcase is not null) { showcase.Show(); showcase.Activate(); return; }
-        showcase=new AchievementShowcase(badgeViews.Values,showcaseChallengeViews,Summary()) { Owner=this };
-        showcase.Closed+=(_,_)=>showcase=null;
-        showcase.Show();
+        NavigationTabs.SelectedItem=AchievementsTab;
+        AchievementsTab.Focus();
     }
-    private void UpdateResponsiveLayout()
+    private void NavigationChanged(object sender,Controls.SelectionChangedEventArgs e)
     {
-        bool stacked=ActualWidth<1150;
-        DashboardLeftColumn.Width=stacked?new GridLength(1,GridUnitType.Star):new GridLength(1.46,GridUnitType.Star);
-        DashboardRightColumn.Width=stacked?new GridLength(0):new GridLength(1,GridUnitType.Star);
-        MainDashboard.ColumnDefinitions[1].Width=new GridLength(stacked?0:24);
-        Controls.Grid.SetColumn(RightStack,stacked?0:2);
-        Controls.Grid.SetRow(RightStack,stacked?1:0);
-        RightStack.Margin=stacked?new Thickness(0,20,0,0):new Thickness(0);
+        if(ready && ReferenceEquals(e.Source,NavigationTabs))Render();
     }
     private void QueueNotice(string message) { if(engine.NotificationsEnabled)notices.Add(message); }
     private void FlushNotices()
@@ -310,11 +328,11 @@ public partial class MainWindow : Window
     {
         if(!ready || trackingFailed)return;
         try { Drain(); engine.Paused=!engine.Paused; engine.Save(); Render(); FlushNotices(); }
-        catch(Exception ex) { System.Windows.MessageBox.Show(ex.Message,"Unable to save"); }
+        catch(Exception ex) { StopTracking(ex); }
     }
     private void PauseClick(object sender,RoutedEventArgs e)=>TogglePause();
-    private void TrayClick(object sender,RoutedEventArgs e) { showcase?.Close(); WindowState=WindowState.Minimized; Hide(); }
-    private void Restore() { Show(); WindowState=WindowState.Normal; Activate(); }
+    private void TrayClick(object sender,RoutedEventArgs e) { WindowState=WindowState.Minimized; Hide(); }
+    private void Restore() { Show(); WindowState=WindowState.Normal; Render(); Activate(); }
     private void SettingsChanged(object sender,RoutedEventArgs e)
     {
         if(!ready)return;
@@ -367,10 +385,11 @@ public partial class MainWindow : Window
     {
         if(closing)return;
         closing=true;
-        timer.Stop(); hooks?.Dispose(); showcase?.Close();
+        timer.Stop(); hooks?.Dispose();
         try { if(ready) { if(!trackingFailed)Drain(); engine.Save(); } }
-        catch(Exception ex) { System.Windows.MessageBox.Show("Final save failed: "+ex.Message); }
-        tray?.Dispose(); store?.Dispose(); instance?.Dispose();
+        catch(Exception ex) { Console.Error.WriteLine("Final save failed: "+ex.Message); }
+        if(tray is not null) { tray.Visible=false; tray.Dispose(); }
+        store?.Dispose(); instance?.Dispose();
         base.OnClosing(e);
     }
 }

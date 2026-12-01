@@ -1,0 +1,49 @@
+name: Host checks
+
+# Builds the app and runs the Core test suites on every pull request and push to main.
+# These suites use generated test data only. They do not start the app, show windows,
+# install input hooks or read anyone's activity profile. Desktop and hook suites
+# (Tests.Visual, Tests.Performance, Tests.Background, Tests.V03Buffer) are not run here.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: host-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build app (Debug)
+        run: dotnet build App/TrackMyClicks.csproj -c Debug -warnaserror
+
+      - name: Build app (Release)
+        run: dotnet build App/TrackMyClicks.csproj -c Release -warnaserror
+
+      - name: Core regression checks
+        run: dotnet run --project Tests/TrackMyClicks.Tests.csproj -c Release
+
+      - name: Migration and persistence checks
+        run: dotnet run --project Tests.Migrations/TrackMyClicks.Migrations.Tests.csproj -c Release
+
+      - name: Expansion checks
+        run: dotnet run --project Tests.Expansion/TrackMyClicks.ExpansionTests.csproj -c Release

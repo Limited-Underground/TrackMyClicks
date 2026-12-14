@@ -12,6 +12,10 @@ The functional baseline is version 0.3.0 at `60e0a7512033f3ce3af0d52e2545c46c409
 
 Personal copyright is2026 Nenad Bjelanovic; Limited Underground is brand/publisher, not an invented registered company. Public visibility and Apache 2.0 were owner-approved. No visibility/license/ownership change follows from documentation maintenance.
 
+## Local day keys
+
+Daily totals and insights now use the same Gregorian date at local midnight, regardless of the Windows calendar. Older keys carry no calendar identifier and stay in place. See [recovering a known local date](RECOVERY.md#recovering-a-known-local-date) before working with an older profile.
+
 ## Accepted evidence and limits
 
 - **Custody:** November 2 declared-source/raw-Git/all-ref checkpoint, original V0.1/V0.2/V0.3 ZIP hashes and selected receipts verified at their recorded scope. Profiles, caches and other ignored historical trees remain excluded at origin. Separate internal-disk custody is not off-laptop protection; no recopy/audit was performed today.

@@ -39,7 +39,7 @@ public sealed class ActivityEngine
     public IReadOnlyList<Achievement> Achievements => Milestones.Select(m => new Achievement(m.Id,m.Title,m.Description,unlocked.Contains(m.Id))).ToArray();
     public ActivityEngine(Store store, Func<DateTime>? clock = null, Func<double>? rateClock = null)
     {
-        this.store = store; this.clock = clock ?? (() => DateTime.Now); day = this.clock().ToString("yyyy-MM-dd");
+        this.store = store; this.clock = clock ?? (() => DateTime.Now); day = ActivityInsights.DayKey(this.clock());
         Today = store.ReadTotals(day); Lifetime = store.ReadTotals("lifetime"); unlocked = store.ReadAchievements();
         Paused = store.ReadSetting("paused") == "1";
         NotificationsEnabled = store.ReadSetting("notifications") != "0"; Metric = store.ReadSetting("metric") == "1";
@@ -48,7 +48,7 @@ public sealed class ActivityEngine
     }
     public void RefreshDay()
     {
-        string current = clock().ToString("yyyy-MM-dd");
+        string current = ActivityInsights.DayKey(clock());
         if (current == day) return;
         Save(); day = current; Today = store.ReadTotals(day);
         Insights.UpdateContext(day,Today,Lifetime,PixelsPerInch);

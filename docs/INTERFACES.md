@@ -14,7 +14,7 @@ Core/Store.cs owns Windows winsqlite3.dll P/Invoke. No server connection, shared
 
 | Table | Meaning |
 | --- | --- |
-| totals(day PRIMARY KEY,l,r,m,k,d,s) | Local yyyy-MM-dd daily row and lifetime sentinel; raw distance pixels, wheel notches |
+| totals(day PRIMARY KEY,l,r,m,k,d,s) | Local day in invariant Gregorian yyyy-MM-dd format and lifetime sentinel; raw distance pixels, wheel notches |
 | achievements(id PRIMARY KEY) | Original earned badge IDs |
 | settings(name PRIMARY KEY,value) | paused, notifications, metric as 1/0; ppi numeric calibration |
 | expansion_state(id=1,json) | Version 1 aggregate-derived insight state |

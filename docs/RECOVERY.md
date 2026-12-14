@@ -57,6 +57,16 @@ Generate only synthetic schema 0 data, take a coherent backup, hash it and use C
 
 The external seed has zero earned challenge rewards; once-only nonzero reward persistence was exercised separately in the46 expansion assertions. Do not overstate one fixture as complete real-data, cross-version or semantic-state coverage. Supported-Version JSON with omitted collections may be admitted as defaults; successful admission is not completeness proof. Preserve/quarantine unsupported, incomplete or uncertain state before any future executor; no speculative repair/reset is authorized.
 
+## Recovering a known local date
+
+Older builds formatted daily keys with the Windows calendar. For example, a verified Thai Buddhist key of `2569-10-01` represents Gregorian `2026-10-01`. The same string can also be a valid Gregorian date. The application cannot infer the original calendar from a row and leaves existing keys intact.
+
+1. Close the tracker. Keep an untouched, consistent SQLite backup, including any committed WAL data. Work only on a second copy. Check `PRAGMA integrity_check` and `PRAGMA user_version` before editing.
+2. Inspect `SELECT day FROM totals WHERE day <> 'lifetime' ORDER BY day`. Confirm each original calendar and corresponding local date independently. Stop if the source is uncertain, the destination already exists in totals or day-based history, or the state is incomplete or unsupported. Never combine the rows automatically.
+3. In one transaction on the copy, rename the verified row. For the example above, use `UPDATE totals SET day='2026-10-01' WHERE day='2569-10-01'` and require exactly one changed row. Leave the counters and `lifetime` untouched.
+4. For schema 1 with an `expansion_state` row, parse the Version 1 JSON in the same transaction. Rename that day in `ActiveDays`, the keys of `ChallengeDays` and `DailyRatePeaks`, and the day prefix in `RecordNotices` and `ChallengeRewards` keys. Update the matching rewards' `Id` and `LocalDay` and any `Records` date derived from the old key. Preserve the assignments, points and actual timestamps (`CompletedAt` and unlock `At`). Avoid a global text replacement. Schema 0 has no expansion state.
+5. Roll back on any mismatch. Otherwise commit the copy, recheck integrity, then reopen the copy in isolation and compare daily and lifetime totals, streaks, record dates and reward counts. Keep the original backup until the result has been verified.
+
 ## Historical packaging and remaining gates
 
 Evaluation ZIPs used an app-relative bundled runtime after self-contained restore could not obtain matching packs. Keep original manifests and exact host/shared runtime notices. Rebuilding with a different SDK/runtime may work without byte equality. No package launch, original-binary equality attempt, owner-data recovery, native usability/CPU qualification or public release is newly claimed. See [Status](PROJECT_STATUS.md#remaining-v1-readiness-gaps) and [Release](RELEASING.md).

@@ -1,5 +1,6 @@
 // Copyright 2026 Nenad Bjelanovic
 // SPDX-License-Identifier: Apache-2.0
+using System.Globalization;
 using TrackMyClicks.Core;
 var root=Path.Combine(AppContext.BaseDirectory,"test-data",Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
 int checks=0;
@@ -132,4 +133,53 @@ foreach(var invalidState in new[]{"{}","{\"Version\":1,\"ChallengeRewards\":null
  bool rejected=false;try{_ = new ActivityEngine(store,()=>now,()=>seconds);}catch(IOException){rejected=true;}
  Assert(rejected && store.ReadExpansionState()==invalidState,"stage7 incomplete expansion state is rejected without erasing evidence");
 }
+// February 29, 2024 is 2567-02-29 in the Thai calendar, an invalid Gregorian date.
+var originalCulture=CultureInfo.CurrentCulture;
+var calendarPath=Path.Combine(root,"calendar.db");
+try
+{
+    var thai=new CultureInfo("th-TH",false);
+    thai.DateTimeFormat.Calendar=new ThaiBuddhistCalendar();
+    CultureInfo.CurrentCulture=thai;
+    now=new DateTime(2024,2,28,23,59,59);
+    using(var store=new Store(calendarPath))
+    {
+        var engine=new ActivityEngine(store,()=>now);
+        engine.Click(MouseButton.Left);
+        engine.Save();
+        Assert(store.ReadDailyTotals().Keys.SequenceEqual(["2024-02-28"]) && engine.Insights.CurrentStreak==1,
+            "startup uses the Gregorian local day under a Buddhist calendar");
+
+        now=now.AddSeconds(1);
+        engine.KeyPress();
+        Assert(engine.Today.Clicks==0 && engine.Today.KeyPresses==1 && engine.Insights.CurrentStreak==2,
+            "local midnight rolls into Gregorian leap day with a continuous streak");
+        var ids=engine.Insights.DailyChallenges.Select(c=>c.Id).ToArray();
+        CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+        engine.KeyPress();
+        engine.Save();
+        Assert(engine.Today.KeyPresses==2 && engine.Insights.DailyChallenges.Select(c=>c.Id).SequenceEqual(ids),
+            "a calendar change within one day keeps totals and assignments together");
+    }
+    using(var store=new Store(calendarPath))
+    {
+        var engine=new ActivityEngine(store,()=>now);
+        Assert(engine.Today.KeyPresses==2 && engine.Lifetime.Clicks==1 && engine.Insights.CurrentStreak==2 &&
+            engine.Insights.DailyChallenges.All(c=>c.LocalDay=="2024-02-29") &&
+            engine.Insights.Records.Single(r=>r.Id=="keys").Date==now.Date,
+            "a restart under another calendar preserves daily totals, streak, challenges and record date");
+    }
+    using(var store=new Store(Path.Combine(root,"mixed-calendar.db")))
+    {
+        store.Save("2567-02-28",new(){LeftClicks=7},new(){LeftClicks=7},[],false,true,false);
+        CultureInfo.CurrentCulture=thai;
+        now=new DateTime(2024,2,28);
+        var engine=new ActivityEngine(store,()=>now);
+        engine.Click(MouseButton.Right);
+        engine.Save();
+        Assert(store.ReadTotals("2567-02-28").LeftClicks==7 && store.ReadTotals("2024-02-28").Clicks==1 &&
+            engine.Lifetime.Clicks==8,"ambiguous older keys are preserved without guessing or double counting");
+    }
+}
+finally { CultureInfo.CurrentCulture=originalCulture; }
 Console.WriteLine($"{checks} expansion checks passed. Evidence: {root}");

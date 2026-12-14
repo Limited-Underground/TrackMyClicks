@@ -22,6 +22,10 @@ Personal copyright is2026 Nenad Bjelanovic; Limited Underground is brand/publish
 
 Exact private manifests/receipts and frozen outputs are retained by the existing foundation task owner, excluded from the public source and handbook input. The external executor is compiled/tested but not supplied in this repository; see [Recovery](RECOVERY.md). These limitations are explicit dependencies, not a public-download claim.
 
+## Diagnostic capture
+
+The [dashboard capture](BUILD.md#historical-launch-and-packaging-recipes) now stages and flushes the PNG before publishing it. Existing files require explicit replacement, and the activity profile is excluded. Core tests exercise file handling with generated data. They do not run the desktop encoder or input hooks.
+
 ## Historical engineering scope
 
 [TMC-0001](https://github.com/Limited-Underground/TrackMyClicks/issues/1) remains completed at its original source-only open-source foundation scope. [Original handoff](https://github.com/Limited-Underground/TrackMyClicks/blob/60e0a7512033f3ce3af0d52e2545c46c409f8374/docs/PROJECT_STATUS.md) retains that history. V0.4 names the foundation assignment, not a published 0.4 binary.

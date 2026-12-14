@@ -6,6 +6,7 @@ Directory.CreateDirectory(root);
 var path=Path.Combine(root,"activity.db");
 int checks=0;
 void Assert(bool value,string name) { if(!value) throw new Exception("FAIL: "+name); checks++; Console.WriteLine("PASS: "+name); }
+DashboardCaptureTests.Run(root,Assert);
 DateTime now=new(2026,10,29,23,59,58);
 using(var store=new Store(path))
 {

@@ -2,7 +2,7 @@
 
 ## Current local development checkpoint — November 10, 2026
 
-The local dev/20261110 branch integrates preserved tray/tab source baseline 36ebdde with public documentation main a325025 (merged PR #7). It is not published and is not a release. Owner P13 / D-017 permits host-only work; only the owner may run the native acceptance kit. No agent GUI/input-hook run is authorized here.
+The local dev/20261110 branch integrates preserved tray/tab source baseline 36ebdde with public documentation main a325025 (merged PR #7). It is published as [pull request 14](https://github.com/Limited-Underground/TrackMyClicks/pull/14) (December 1, 2026) and is not a release. Owner P13 / D-017 permits host-only work; only the owner may run the native acceptance kit. No agent GUI/input-hook run is authorized here.
 
 Current behavior: passive tray-first startup, explicit dashboard opening, aggregate-only local counters, default-off notices for new profiles, compact tabs and virtualized reward history. Native input/tray/focus, final geometry/DPI and visible/paused CPU acceptance remain open in #5/#4/#2. Sharing #3 is still planned. Current source identity is the local Git branch/commit; canonical dirty work remains preserved.
 

@@ -1,6 +1,6 @@
 # TrackMyClicks current handoff
 
-Updated December 15, 2026. [Reading route](FOUNDATION.md) · [Architecture](ARCHITECTURE.md) · [Interfaces](INTERFACES.md) · [Testing](BUILD.md) · [Security](../SECURITY.md) · [Recovery](RECOVERY.md) · [Release](RELEASING.md).
+Updated November 5, 2026. [Reading route](FOUNDATION.md) · [Architecture](ARCHITECTURE.md) · [Interfaces](INTERFACES.md) · [Testing](BUILD.md) · [Security](../SECURITY.md) · [Recovery](RECOVERY.md) · [Release](RELEASING.md).
 
 ## Authority, owner and source
 

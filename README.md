@@ -2,7 +2,7 @@
 
 **Every Click Counts.** Limited Underground is the project brand and publisher. Copyright 2026 Nenad Bjelanovic. [Apache License 2.0](LICENSE) · [Notices](NOTICE) · [Third-party obligations](THIRD-PARTY-NOTICES.md).
 
-**Product development remains frozen under the November 2, 2026 owner direction.** The functional baseline is version 0.3.0 at `60e0a7512033f3ce3af0d52e2545c46c409f8374`. The maintainer handoff records current authorization and acceptance. [Current status](docs/PROJECT_STATUS.md)
+**Development is active.** I resumed it on December 1, 2026, after the November 2 freeze. The source is version 0.3.0; `main` is the public baseline. The tray-first app, compact tabs and window sizing are in review in [pull request 14](https://github.com/Limited-Underground/TrackMyClicks/pull/14) and wait for a desktop check. [Current status](docs/PROJECT_STATUS.md)
 
 ## Start here
 
@@ -16,13 +16,13 @@
 | Privacy boundaries and vulnerability reporting | [Security](SECURITY.md) |
 | Contributor/agent rules and future release procedure | [Contributing](CONTRIBUTING.md), [AGENTS](AGENTS.md), [Release](docs/RELEASING.md) |
 
-The [dedicated Project 17](https://github.com/orgs/Limited-Underground/projects/17) owns live task status. [Issue6](https://github.com/Limited-Underground/TrackMyClicks/issues/6) tracks this frozen foundation. Local documentation records evidence; it does not replace the Project or grant execution.
+The [dedicated Project 17](https://github.com/orgs/Limited-Underground/projects/17) owns live task status. The November foundation work ([issue 6](https://github.com/Limited-Underground/TrackMyClicks/issues/6)) is closed. Local documentation records evidence; it does not replace the Project.
 
 ## Product and source boundaries
 
 The Windows 11 x64 experimental baseline counts left/right/middle clicks, keyboard presses, pointer-coordinate distance and wheel activity. It provides daily/lifetime totals, visible pause, a tray menu, SQLite persistence, legacy badge compatibility and 51 tiered achievements, active-day streaks, six personal records, a rolling60-second click count and three deterministic daily challenges. A completed daily challenge grants25 points once; pauses do not create activity. Optional notices use Windows balloons. Distance is estimated using pixels per inch; calibration reinterprets historical raw distance. Wheel activity combines absolute vertical/horizontal deltas, 120 units per notch.
 
-The baseline opens its dashboard at startup and enables notices for new profiles. The separately preserved private overlay contains performance, compact-tab navigation and tray-first changes with notices off by default. Integration and native focus, input, tray, geometry, DPI and visible CPU acceptance remain open. Social sharing is planned in issue 3.
+The baseline opens its dashboard at startup and enables notices for new profiles. Pull request 14 contains the performance, compact-tab navigation and tray-first changes with notices off by default. Native focus, input, tray, geometry, DPI and visible CPU acceptance remain open until a person checks them on a real desktop. Social sharing is planned in issue 3.
 
 ## Evidence and remaining gates
 

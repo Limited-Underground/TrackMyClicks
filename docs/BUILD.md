@@ -2,7 +2,7 @@
 
 [Status](PROJECT_STATUS.md) · [Requirements](ARCHITECTURE.md#10-quality-requirements) · [Interfaces](INTERFACES.md) · [Recovery](RECOVERY.md) · [Security](../SECURITY.md) · [Release](RELEASING.md).
 
-**Build and test recipes require separate authorization.** Product development remains frozen. The November 3 reconciliation used offline documentation checks. The accepted November 2 Core result below applies to public baseline `60e0a751`. Tests.Background and the private performance, tab and tray changes are retained outside that baseline. [Current status](PROJECT_STATUS.md)
+Development is active. Every pull request builds the app and runs the Core checks in CI. The accepted November 2 Core recovery result below applies to the earlier baseline `60e0a751`. Tests.Background and the performance, tab and tray changes are in [pull request 14](https://github.com/Limited-Underground/TrackMyClicks/pull/14). Run the desktop and hook suites only on a test machine with a throwaway profile. [Current status](PROJECT_STATUS.md)
 
 ## Declared prerequisites
 

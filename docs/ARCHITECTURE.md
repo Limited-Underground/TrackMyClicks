@@ -84,7 +84,7 @@ The coordinator reconciled the previously stale portfolio register on November 2
 | Input content never persists | InputHooks -> anonymous events; Store tables; source inspection | Independent privacy review; no owner-profile inspection needed |
 | Pause excludes input, daily/lifetime totals survive restart | Accepted public Core/migration/expansion suites plus external restore:106 assertions; historical buffer results are separate | Native hook/dispatcher and private-overlay acceptance remain open |
 | Unlock/reward once, migration preserves generated data | Accepted19 migration/46 expansion/26 restore checks; external seed has zero rewards, expansion tests earn25 points | Real data and authentic V0.2-binary integration not replayed; private fixture remains a dependency |
-| Background counting does not open dashboard | Local P0 startup/forwarding suite, 43 historical checks | Native tray/focus/input acceptance remains frozen/unexecuted |
+| Background counting does not open dashboard | Local P0 startup/forwarding suite, 43 historical checks | Native tray/focus/input acceptance remains unexecuted |
 | Lightweight visible/hidden/paused operation | Retained CPU measurements | Valid matched visible/native comparison still unresolved |
 
 ## 11. Risks and Technical Debt

@@ -4,11 +4,11 @@ Updated November 5, 2026. [Reading route](FOUNDATION.md) · [Architecture](ARCHI
 
 ## Authority, owner and source
 
-**Product development remains frozen under the November 2, 2026 owner direction.** On November 4, the bounded foundation task closed as completed and Project 17 recorded it as Done. Its acceptance covers the documented source and custody routes, model export, independent reading review and same-host Core recovery with generated data. [Issue 6](https://github.com/Limited-Underground/TrackMyClicks/issues/6) · [Project 17](https://github.com/orgs/Limited-Underground/projects/17)
+**Development is active.** I froze it on November 2, 2026 and resumed it on December 1, 2026. On November 4, the bounded foundation task closed as completed and Project 17 recorded it as Done. Its acceptance covers the documented source and custody routes, model export, independent reading review and same-host Core recovery with generated data. [Issue 6](https://github.com/Limited-Underground/TrackMyClicks/issues/6) · [Project 17](https://github.com/orgs/Limited-Underground/projects/17)
 
 The TrackMyClicks maintainer owns product documentation and local evidence. The Limited Underground Foundation coordinator owns shared integration and handbook selection. Adoption of the documentation has its own review and authorization.
 
-The functional baseline is version 0.3.0 at `60e0a7512033f3ce3af0d52e2545c46c409f8374`. The reviewed documentation proposal is recorded at `c145440c60ac52c761926a54f7b21f202f6174e6`. The canonical `fix/nonintrusive-tray` checkout separately retains 15 tracked changes and two new Tests.Background files from issues 2, 4 and 5. Integration of that overlay remains pending. [Documentation proposal](https://github.com/Limited-Underground/TrackMyClicks/pull/7)
+The functional baseline is version 0.3.0 at `60e0a7512033f3ce3af0d52e2545c46c409f8374`. The reviewed documentation proposal is recorded at `c145440c60ac52c761926a54f7b21f202f6174e6`. The performance, compact-tab and tray-first changes from issues 2, 4 and 5 are published in [pull request 14](https://github.com/Limited-Underground/TrackMyClicks/pull/14). It merges after a desktop check. [Documentation proposal](https://github.com/Limited-Underground/TrackMyClicks/pull/7)
 
 Personal copyright is2026 Nenad Bjelanovic; Limited Underground is brand/publisher, not an invented registered company. Public visibility and Apache 2.0 were owner-approved. No visibility/license/ownership change follows from documentation maintenance.
 
@@ -34,13 +34,13 @@ The [dashboard capture](BUILD.md#historical-launch-and-packaging-recipes) now st
 
 [TMC-0001](https://github.com/Limited-Underground/TrackMyClicks/issues/1) remains completed at its original source-only open-source foundation scope. [Original handoff](https://github.com/Limited-Underground/TrackMyClicks/blob/60e0a7512033f3ce3af0d52e2545c46c409f8374/docs/PROJECT_STATUS.md) retains that history. V0.4 names the foundation assignment, not a published 0.4 binary.
 
-[TMC-0002](https://github.com/Limited-Underground/TrackMyClicks/issues/2) preserves hidden-only partial performance work; requesting UI Automation client and visible acceptance remain unresolved. [TMC-0004](https://github.com/Limited-Underground/TrackMyClicks/issues/4) preserves compact-tab code; final native geometry/DPI acceptance is open. [TMC-0005](https://github.com/Limited-Underground/TrackMyClicks/issues/5) preserves tray-first/default-off-new-profile notices and exception-safe hook forwarding; actual screen-hijacking cause and native tray/input/focus acceptance remain unproven. [Sharing issue 3](https://github.com/Limited-Underground/TrackMyClicks/issues/3) remains planned. Documentation does not finish these frozen tasks.
+[TMC-0002](https://github.com/Limited-Underground/TrackMyClicks/issues/2) preserves hidden-only partial performance work; requesting UI Automation client and visible acceptance remain unresolved. [TMC-0004](https://github.com/Limited-Underground/TrackMyClicks/issues/4) preserves compact-tab code; final native geometry/DPI acceptance is open. [TMC-0005](https://github.com/Limited-Underground/TrackMyClicks/issues/5) preserves tray-first/default-off-new-profile notices and exception-safe hook forwarding; actual screen-hijacking cause and native tray/input/focus acceptance remain unproven. [Sharing issue 3](https://github.com/Limited-Underground/TrackMyClicks/issues/3) remains planned. Documentation does not finish these tasks.
 
 November 1 overlay records retain Debug/Release success and 140 core/migration/expansion/lifecycle/buffer checks plus 43 passive-background checks. Short controlled hidden samples were 1.17% idle,2.73% callback activity,1.04% paused of one logical core,116–121MiB. Historical foreground cost around 72% of one core remains material. These are not new documentation tests or native/visible resource acceptance.
 
 ## Remaining V1 readiness gaps
 
-1. Product behavior remains frozen. Any integration of the private overlays or new code needs explicit owner direction, preserved source identity and scoped review.
+1. The tray-first, compact-tab and performance changes in pull request 14 need a desktop check before they merge.
 2. P0 incident reproduction/root cause, normal input forwarding/latency, tray/focus/pause/exit and complete dashboard geometry at requested sizes/DPI need actual authorized native acceptance. No synthetic Core result closes them.
 3. A matched visible/hidden/paused CPU qualification and foreground cost explanation remain open. Short hidden readings are insufficient.
 4. Complete semantic validation of supported expansion JSON is unresolved; omitted collections can be admitted as defaults. Preserve/quarantine uncertain state; no repair is authorized.
@@ -49,6 +49,6 @@ November 1 overlay records retain Debug/Release success and 140 core/migration/e
 
 ## Next safe action
 
-Use Project 17 to identify the next separately authorized task. Carry forward the native tray, focus, input, geometry, DPI and CPU gates in issues 2, 4 and 5. Foundation owns adoption of the documentation and any new handbook pin. [Project 17](https://github.com/orgs/Limited-Underground/projects/17)
+Run the desktop check for [issue 9](https://github.com/Limited-Underground/TrackMyClicks/issues/9), then merge pull request 14. Carry forward the native tray, focus, input, geometry, DPI and CPU gates in issues 2, 4 and 5. Foundation owns adoption of the documentation and any new handbook pin. [Project 17](https://github.com/orgs/Limited-Underground/projects/17)
 
 Foundation retains the original source and package custody records, frozen documentation bytes and review evidence.

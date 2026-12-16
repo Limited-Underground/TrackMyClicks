@@ -75,7 +75,7 @@ Notifications: public baseline defaults on; unpublished P0 defaults off for new 
 | [TMC-0005](https://github.com/Limited-Underground/TrackMyClicks/issues/5) | Passive background operation; local correction, native cause/acceptance still open |
 | November 2 foundation owner brief | Indefinite development freeze; preserve and document without resuming behavior work |
 
-The coordinator reconciled the previously stale portfolio register on November 2 from the actual November 1 owner product decision: seventeen members, sixteen nonparked and Home Assistant Apps parked. This records the existing product rather than creating a new repository, Project, license, exposure or feature. No registration/trademark claim is invented. No new architectural decision is implemented merely to fill this document.
+This document records the existing product rather than creating a new repository, project, license, exposure or feature. No registration or trademark claim is made. No new architectural decision is implemented merely to fill this document.
 
 ## 10. Quality Requirements
 

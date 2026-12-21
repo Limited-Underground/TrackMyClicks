@@ -57,7 +57,7 @@ public sealed class ActivityInsights
         int index=((rotationIndex%facts.Count)+facts.Count)%facts.Count;
         return facts[index];
     }
-    private static string Day(DateTime value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    internal static string DayKey(DateTime value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     internal ActivityInsights(Store store, Func<DateTime> clock, string day, Totals today, Totals lifetime, double ppi,Func<double>? rateClock=null)
     {
         this.rateClock=rateClock ?? (()=>(double)System.Diagnostics.Stopwatch.GetTimestamp()/System.Diagnostics.Stopwatch.Frequency);
@@ -100,9 +100,9 @@ public sealed class ActivityInsights
     public void Refresh()
     {
         var current=clock().Date;
-        if(!state.ActiveDays.Contains(Day(current))) current=current.AddDays(-1);
+        if(!state.ActiveDays.Contains(DayKey(current))) current=current.AddDays(-1);
         int streak=0;
-        while(state.ActiveDays.Contains(Day(current))) { streak++; current=current.AddDays(-1); }
+        while(state.ActiveDays.Contains(DayKey(current))) { streak++; current=current.AddDays(-1); }
         CurrentStreak=streak; RefreshRate();
     }
     internal void Observe(ActivityKind kind,double? observedSeconds=null)
@@ -216,7 +216,7 @@ public sealed class ActivityInsights
         if(value<=0) return;
         var record=new PersonalRecord(id,definition.Title,value,date.Date,definition.Unit);
         state.Records[id]=record;
-        if(!historical && state.RecordNotices.Add(Day(date)+"/"+id)) pendingRecords.Add(record);
+        if(!historical && state.RecordNotices.Add(DayKey(date)+"/"+id)) pendingRecords.Add(record);
     }
     private void RecalculateStreaks(bool historical)
     {
@@ -229,9 +229,9 @@ public sealed class ActivityInsights
         }
         LongestStreak=best;
         var current=clock().Date;
-        if(!state.ActiveDays.Contains(Day(current))) current=current.AddDays(-1);
+        if(!state.ActiveDays.Contains(DayKey(current))) current=current.AddDays(-1);
         int streak=0;
-        while(state.ActiveDays.Contains(Day(current))) { streak++; current=current.AddDays(-1); }
+        while(state.ActiveDays.Contains(DayKey(current))) { streak++; current=current.AddDays(-1); }
         CurrentStreak=streak;
         if(bestDate.HasValue) SetRecord("streak",best,bestDate.Value,historical);
     }

@@ -1,11 +1,23 @@
-# TrackMyClicks contributor entrypoint
+# TrackMyClicks: rules for anyone working here
 
-**Product development remains frozen under the November 2, 2026 owner direction.** Check current task authorization before starting work. Use the named public baseline and preserve the private overlay. Historical recovery grants apply to their original runs. App and hook execution, owner-profile use, behavior changes, publication and release each require applicable authority. [Current status](docs/PROJECT_STATUS.md)
+These rules apply to people and AI assistants alike. Read [README](README.md), [Contributing](CONTRIBUTING.md) and [Current status](docs/PROJECT_STATUS.md) first.
 
-Read [README](README.md), [Contributing](CONTRIBUTING.md), [Foundation](docs/FOUNDATION.md) and [Current status](docs/PROJECT_STATUS.md) before work. These files are the portable human/AI pickup route. The dedicated organization Project owns live task status; its status does not authorize publication or release.
+## How work happens
 
-Keep work within the authorized task. Preserve unrelated dirty work, user profiles, prior builds and recovery evidence. Never commit databases, local evidence, credentials or machine-specific paths. Input identities may exist transiently for repeat suppression; never persist typed content or identities. No telemetry, application history, screenshots during normal tracking, or application network communication.
+- Development is active. Work is tracked in the issues and the [TrackMyClicks Project](https://github.com/orgs/Limited-Underground/projects/17). Pick up an existing issue before opening a new one.
+- Work on a topic branch from `main` and open a focused pull request that names its issue (`Closes #n` or `Part of #n`). Never push to `main` directly. Merges and releases are my decision as the maintainer.
+- Before opening a pull request, build the app and run the Core checks in [Build](docs/BUILD.md). Say in the pull request what you ran and the result.
+- The desktop and hook suites (`Tests.Visual`, `Tests.Performance`, `Tests.Background`, `Tests.V03Buffer`) start windows or install input hooks. Run them only on a test machine with a throwaway profile, never during someone's normal work.
+- Automated tests do not replace a person using the app. Do not call a desktop behavior accepted until someone has checked it on a real desktop.
 
-Use focused validation. Record exact source identity, worker/edit scope, results and limits, blockers and next action in the owning task and maintained status file. Use one primary agent unless delegation has a clear independent purpose. Do not create duplicate tracking systems. Do not imply that automated tests establish human acceptance.
+## Privacy rules (never change these without a reviewed design)
 
-No destructive cleanup, force push, history rewrite, unrelated changes or release publication without applicable authorization. Closeout includes temporary files removed; retained files and purpose; branch/worktree state; preserved evidence; cleanup requiring approval. Keep private evidence local.
+- Only anonymous totals are stored, on the user's own PC. No typed text, key identities, application names, window titles, screenshots during normal tracking, telemetry or network communication.
+- Input hooks stay small, keep data in memory and always pass input on to Windows.
+- Never use or open a real person's activity profile for testing. Use a throwaway profile (`TRACKMYCLICKS_DATA_DIR`).
+
+## Keeping the repository clean
+
+- No databases, logs, credentials, private evidence or machine-specific paths in Git.
+- No force pushes or history rewrites.
+- Update [Current status](docs/PROJECT_STATUS.md) when work changes what the app does or what is known about it.

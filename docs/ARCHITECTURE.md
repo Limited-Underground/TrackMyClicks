@@ -12,7 +12,7 @@ Intended quality goals: anonymous local-only tracking, passive desktop behavior 
 
 Windows 11 x64, C#/.NET 10, WPF; System.Windows.Forms is used for the tray icon/menu, not a second application. Windows winsqlite3.dll supplies SQLite. No external NuGet package, database service, account, telemetry or application network client is required by identified source. Official Apache 2.0 LICENSE, NOTICE and third-party runtime obligations must be retained.
 
-The November 2 freeze supersedes historical development permission. No SDK/framework migration, source refactor, owner-data use or runtime tracking is part of this foundation. Topic documentation and private preservation do not authorize publication of local overlays or a binary release.
+The November 2 freeze ended on December 1, 2026; development continues through issues and pull requests. No SDK/framework migration, source refactor, owner-data use or runtime tracking was part of this foundation. Topic documentation and private preservation do not authorize publication of local overlays or a binary release.
 
 ## 3. System Scope and Context
 
@@ -75,7 +75,7 @@ Notifications: public baseline defaults on; unpublished P0 defaults off for new 
 | [TMC-0005](https://github.com/Limited-Underground/TrackMyClicks/issues/5) | Passive background operation; local correction, native cause/acceptance still open |
 | November 2 foundation owner brief | Indefinite development freeze; preserve and document without resuming behavior work |
 
-The coordinator reconciled the previously stale portfolio register on November 2 from the actual November 1 owner product decision: seventeen members, sixteen nonparked and Home Assistant Apps parked. This records the existing product rather than creating a new repository, Project, license, exposure or feature. No registration/trademark claim is invented. No new architectural decision is implemented merely to fill this document.
+This document records the existing product rather than creating a new repository, project, license, exposure or feature. No registration or trademark claim is made. No new architectural decision is implemented merely to fill this document.
 
 ## 10. Quality Requirements
 
@@ -84,7 +84,7 @@ The coordinator reconciled the previously stale portfolio register on November 2
 | Input content never persists | InputHooks -> anonymous events; Store tables; source inspection | Independent privacy review; no owner-profile inspection needed |
 | Pause excludes input, daily/lifetime totals survive restart | Accepted public Core/migration/expansion suites plus external restore:106 assertions; historical buffer results are separate | Native hook/dispatcher and private-overlay acceptance remain open |
 | Unlock/reward once, migration preserves generated data | Accepted19 migration/46 expansion/26 restore checks; external seed has zero rewards, expansion tests earn25 points | Real data and authentic V0.2-binary integration not replayed; private fixture remains a dependency |
-| Background counting does not open dashboard | Local P0 startup/forwarding suite, 43 historical checks | Native tray/focus/input acceptance remains frozen/unexecuted |
+| Background counting does not open dashboard | Local P0 startup/forwarding suite, 43 historical checks | Native tray/focus/input acceptance remains unexecuted |
 | Lightweight visible/hidden/paused operation | Retained CPU measurements | Valid matched visible/native comparison still unresolved |
 
 ## 11. Risks and Technical Debt

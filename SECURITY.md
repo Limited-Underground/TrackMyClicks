@@ -1,6 +1,6 @@
 # Security reporting
 
-TrackMyClicks is experimental; no supported public binary release is established. Product development is frozen. [Status](docs/PROJECT_STATUS.md) records current scope, while [Interfaces](docs/INTERFACES.md) records privacy/schema boundaries and [Recovery](docs/RECOVERY.md) separates generated-data tests from owner data.
+TrackMyClicks is experimental; there is no supported public binary release yet. [Status](docs/PROJECT_STATUS.md) records current scope, while [Interfaces](docs/INTERFACES.md) records privacy/schema boundaries and [Recovery](docs/RECOVERY.md) separates generated-data tests from owner data.
 
 Use GitHub **Security > Advisories > Report a vulnerability** in this repository for a private report. See the [private reporting page](https://github.com/Limited-Underground/TrackMyClicks/security/advisories/new). Availability of the private-reporting control was not rechecked by the offline November 3 documentation task. If that control is unavailable, open a public issue requesting a private reporting route without disclosing the vulnerability, personal data or exploit details.
 

@@ -62,8 +62,8 @@ public partial class MainWindow : Window
             Width=size.Width; Height=size.Height;
             instance=new Mutex(true,"Local\\LimitedUnderground.TrackMyClicks.V01",out bool first);
             if(!first) { Close(); return; }
-            string path=Environment.GetEnvironmentVariable("TRACKMYCLICKS_DATA_DIR")
-                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Limited Underground","TrackMyClicks");
+            string path=Path.GetFullPath(Environment.GetEnvironmentVariable("TRACKMYCLICKS_DATA_DIR")
+                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Limited Underground","TrackMyClicks"));
             Directory.CreateDirectory(path);
             store=new Store(Path.Combine(path,"activity.sqlite3"));
             engine=new ActivityEngine(store,()=>trackingTime);
@@ -103,6 +103,7 @@ public partial class MainWindow : Window
             timer.Tick+=(_,_)=>Tick();
             timer.Start();
             Render();
+            ContentRendered+=(_,_)=>ScheduleCapture(path);
             StateChanged+=(_,_)=> { if(WindowState==WindowState.Minimized)Hide(); };
             SaveText.Text="Saved locally every 5 seconds · "+path;
         }
@@ -357,11 +358,12 @@ public partial class MainWindow : Window
         Calibration.Text=Math.Clamp(engine.PixelsPerInch+step,1,10000).ToString(CultureInfo.CurrentCulture);
         CalibrationChanged(Calibration,e);
     }
-    protected override void OnContentRendered(EventArgs e)
+    private void ScheduleCapture(string profileDirectory)
     {
-        base.OnContentRendered(e);
-        string? capture=Environment.GetCommandLineArgs().FirstOrDefault(a=>a.StartsWith("--capture="));
+        var args=Environment.GetCommandLineArgs();
+        string? capture=args.FirstOrDefault(a=>a.StartsWith("--capture=",StringComparison.Ordinal));
         if(capture==null)return;
+        bool overwrite=args.Contains("--overwrite-capture");
         var shot=new DispatcherTimer { Interval=TimeSpan.FromSeconds(2) };
         shot.Tick+=(_,_)=> {
             shot.Stop();
@@ -374,8 +376,8 @@ public partial class MainWindow : Window
                 bitmap.Render(surface);
                 var encoder=new Media.Imaging.PngBitmapEncoder();
                 encoder.Frames.Add(Media.Imaging.BitmapFrame.Create(bitmap));
-                using var file=File.Create(capture[10..]);
-                encoder.Save(file);
+                string saved=DashboardCapture.Save(capture[10..],profileDirectory,encoder.Save,overwrite);
+                SaveText.Text="Dashboard capture saved to "+saved;
             }
             catch(Exception ex) { SaveText.Text="Dashboard capture failed: "+ex.Message; }
         };

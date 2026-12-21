@@ -77,7 +77,7 @@ This requires matching runtime packs at restore. If unavailable, use framework-d
 
 [Status](PROJECT_STATUS.md) · [Requirements](ARCHITECTURE.md#10-quality-requirements) · [Interfaces](INTERFACES.md) · [Recovery](RECOVERY.md) · [Security](../SECURITY.md) · [Release](RELEASING.md).
 
-**Build and test recipes require separate authorization.** Product development remains frozen. The November 3 reconciliation used offline documentation checks. The accepted November 2 Core result below applies to public baseline `60e0a751`. Tests.Background and the private performance, tab and tray changes are retained outside that baseline. [Current status](PROJECT_STATUS.md)
+Development is active. Every pull request builds the app and runs the Core checks in CI. The accepted November 2 Core recovery result below applies to the earlier baseline `60e0a751`. Tests.Background and the performance, tab and tray changes are in [pull request 14](https://github.com/Limited-Underground/TrackMyClicks/pull/14). Run the desktop and hook suites only on a test machine with a throwaway profile. [Current status](PROJECT_STATUS.md)
 
 ## Declared prerequisites
 
@@ -125,7 +125,7 @@ dotnet App/bin/Debug/net10.0-windows/TrackMyClicks.dll
 Remove-Item Env:TRACKMYCLICKS_DATA_DIR
 ~~~
 
-The explicit `--capture=PATH` diagnostic exports this app's UI; normal tracking does not take screenshots. It is outside current documentation authority. Never launch a test against the normal local profile.
+The explicit `--capture=PATH` diagnostic exports this app's UI. Choose a `.png` file outside the activity profile. If the file already exists, the app saves a new PNG beside it and shows the saved path on the dashboard. Add `--overwrite-capture` to explicitly replace the selected PNG after encoding succeeds. Normal tracking does not take screenshots. Never launch a test against the normal local profile.
 
 A future portable x64 candidate can use `dotnet publish App/TrackMyClicks.csproj -c Release -r win-x64 --self-contained true -o artifacts/win-x64`. Matching runtime packs must be available. Historical evaluation ZIPs instead used framework-dependent publishing plus complete matching host/shared runtime distributions after pack access failed. Preserve exact runtime LICENSE.txt/ThirdPartyNotices.txt and project LICENSE/NOTICE/THIRD-PARTY-NOTICES.md; do not copy arbitrary SDK versions. Verify a fresh extraction and follow [Release](RELEASING.md). No publication or installer is authorized here.
 

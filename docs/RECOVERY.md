@@ -47,7 +47,7 @@ The retained `host-recovery-acceptance-001` receipt independently checked the fr
 
 Handbook 013 incorporated the earlier accepted recovery guide. The November 4 foundation closure cites Handbook 020. Foundation maintains the exact source and file pins for each projection. [Issue 6](https://github.com/Limited-Underground/TrackMyClicks/issues/6)
 
-## A future authorized reconstruction
+## A future reconstruction
 
 Start in a new empty task directory, obtain the exact approved source/ref and declare SDK, reference packs, runtime/native SQLite, caches, feeds and executor inputs. The product source has no global.json or dependency lock; the accepted run pinned its own SDK 10.0.303 with rollForward disabled. Do not qualify through hidden original-checkout caches, prior outputs, private fixtures or an owner's profile. Core needs the .NET reference pack; desktop builds additionally need Windows Desktop packs. Use [Build](BUILD.md) to distinguish those test boundaries.
 
@@ -71,4 +71,4 @@ Older builds formatted daily keys with the Windows calendar. For example, a veri
 
 Evaluation ZIPs used an app-relative bundled runtime after self-contained restore could not obtain matching packs. Keep original manifests and exact host/shared runtime notices. Rebuilding with a different SDK/runtime may work without byte equality. No package launch, original-binary equality attempt, owner-data recovery, native usability/CPU qualification or public release is newly claimed. See [Status](PROJECT_STATUS.md#remaining-v1-readiness-gaps) and [Release](RELEASING.md).
 
-The prior independent product-doc reviewer closed three wording findings, not product defects. Official model syntax/exports passed; [six inspection findings](architecture/README.md#retained-inspection-findings) remain. None implies full architecture/ISO acceptance or lifts the freeze.
+The prior independent product-doc reviewer closed three wording findings, not product defects. Official model syntax/exports passed; [six inspection findings](architecture/README.md#retained-inspection-findings) remain. None implies full architecture/ISO acceptance.

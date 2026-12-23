@@ -6,4 +6,4 @@ Use GitHub **Security > Advisories > Report a vulnerability** in this repository
 
 Include the affected version/commit, impact and a minimal synthetic reproduction. Do not send real activity databases, credentials, identifying paths, typed content or private logs. Coordinate disclosure with the maintainer after a fix. No guaranteed response time or automatic disclosure deadline is asserted.
 
-Local-only storage is not encryption or anonymity of the aggregate file. Treat activity totals, backup files, identifying paths and diagnostic UI exports as private. Never attach an owner profile to a public issue or use it as a test fixture. No supported remediation/release schedule is promised during the freeze.
+Local-only storage is not encryption or anonymity of the aggregate file. Treat activity totals, backup files, identifying paths and diagnostic UI exports as private. Never attach an owner profile to a public issue or use it as a test fixture. No remediation or release schedule is promised.

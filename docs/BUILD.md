@@ -12,7 +12,7 @@ The accepted same-host Core run pinned SDK 10.0.303 with rollForward disabled, i
 
 ## Core-only tests and accepted result
 
-These public executables create generated disposable files beneath their own output directories and do not reference the App project. A future separately granted run can use:
+These public executables create generated disposable files beneath their own output directories and do not reference the App project. Run them with:
 
 ~~~powershell
 dotnet run --project Tests/TrackMyClicks.Tests.csproj -c Release
@@ -24,9 +24,9 @@ November 2 accepted evidence:15 aggregate, 19 migration and 46 expansion asserti
 
 The first diagnostic `dotnet --info` failed while querying the Windows Service Control Manager. The retained continuation used `dotnet --version`, `MSBuildEnableWorkloadResolver=false` and `DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=true` for Core-only builds; it did not elevate, modify services or install/update workloads. The first build's nonfatal PATH/workload-verification messages remain in the evidence.
 
-## Desktop and hook suites — separate authorization
+## Desktop and hook suites (test machine only)
 
-The following historical recipes can build or run WPF/native-hook code. They were not executed by the Core-only recovery or this documentation task:
+These commands build or run WPF and native-hook code:
 
 ~~~powershell
 dotnet build App/TrackMyClicks.csproj -c Debug
@@ -36,13 +36,13 @@ dotnet run --project Tests.Visual/TrackMyClicks.VisualTests.csproj -c Release
 dotnet run --project Tests.Performance/TrackMyClicks.PerformanceTests.csproj -c Release
 ~~~
 
-A future authorized desktop run needs an unlocked interactive test session, an explicit disposable profile, declared screenshot/output locations and no conflicting tracker instance. These suites may install real hooks and show windows even if a harness offers hidden operation. They do not establish human/native acceptance or a CPU-budget pass.
+A desktop run needs an unlocked interactive test session, an explicit disposable profile, declared screenshot/output locations and no conflicting tracker instance. These suites may install real hooks and show windows even if a harness offers hidden operation. They do not establish human/native acceptance or a CPU-budget pass.
 
 Tests.V03Integration needs the actual preserved V0.2 Core DLL as an additional private fixture; it is not distributed here. Its first argument is a fixture root containing `output/TrackMyClicks-v0.2-win-x64/TrackMyClicks.Core.dll`. This dependency is unnecessary for the accepted public Core/migration/expansion suites. Never substitute the owner's activity data.
 
 ## Historical launch and packaging recipes
 
-The apphost expects an app-relative runtime. When separately authorized to use the installed runtime, the development route is the built DLL with a new disposable profile:
+The apphost expects an app-relative runtime. During development you can run the built DLL on the installed runtime with a new disposable profile:
 
 ~~~powershell
 $env:TRACKMYCLICKS_DATA_DIR = Join-Path $PWD 'artifacts/dev-profile'
@@ -52,4 +52,4 @@ Remove-Item Env:TRACKMYCLICKS_DATA_DIR
 
 The explicit `--capture=PATH` diagnostic exports this app's UI. Choose a `.png` file outside the activity profile. If the file already exists, the app saves a new PNG beside it and shows the saved path on the dashboard. Add `--overwrite-capture` to explicitly replace the selected PNG after encoding succeeds. Normal tracking does not take screenshots. Never launch a test against the normal local profile.
 
-A future portable x64 candidate can use `dotnet publish App/TrackMyClicks.csproj -c Release -r win-x64 --self-contained true -o artifacts/win-x64`. Matching runtime packs must be available. Historical evaluation ZIPs instead used framework-dependent publishing plus complete matching host/shared runtime distributions after pack access failed. Preserve exact runtime LICENSE.txt/ThirdPartyNotices.txt and project LICENSE/NOTICE/THIRD-PARTY-NOTICES.md; do not copy arbitrary SDK versions. Verify a fresh extraction and follow [Release](RELEASING.md). No publication or installer is authorized here.
+A portable x64 build can use `dotnet publish App/TrackMyClicks.csproj -c Release -r win-x64 --self-contained true -o artifacts/win-x64`. Matching runtime packs must be available. Historical evaluation ZIPs instead used framework-dependent publishing plus complete matching host/shared runtime distributions after pack access failed. Preserve exact runtime LICENSE.txt/ThirdPartyNotices.txt and project LICENSE/NOTICE/THIRD-PARTY-NOTICES.md; do not copy arbitrary SDK versions. Verify a fresh extraction and follow [Release](RELEASING.md). Releases need the maintainer's approval.

@@ -9,7 +9,7 @@ These documents cover functional baseline 0.3.0 at `60e0a7512033f3ce3af0d52e2545
 | Purpose and privacy | [README](../README.md) |
 | Contributor/agent rules | [Contributing](../CONTRIBUTING.md), [AGENTS](../AGENTS.md) |
 | Privacy/vulnerability reporting | [Security](../SECURITY.md) |
-| Current freeze, evidence and next action | [Status](PROJECT_STATUS.md), [Project 17](https://github.com/orgs/Limited-Underground/projects/17) |
+| Current state, evidence and next action | [Status](PROJECT_STATUS.md), [Project 17](https://github.com/orgs/Limited-Underground/projects/17) |
 | Requirements, architecture, rationale and quality gaps | [Twelve arc42 sections](ARCHITECTURE.md), [quality requirements](ARCHITECTURE.md#10-quality-requirements) |
 | C4 context/container model and validation limits | [Model](architecture/README.md) |
 | Windows input and SQLite contracts | [Interfaces](INTERFACES.md) |

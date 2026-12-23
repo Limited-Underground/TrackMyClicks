@@ -2,7 +2,7 @@
 
 These rules apply to people and AI assistants alike. Read [README](README.md), [Contributing](CONTRIBUTING.md) and [Current status](docs/PROJECT_STATUS.md) first.
 
-On the maintainer's PC this repository sits in the Limited Underground workspace. Its rules in `C:\Projects\LimitedUnderground\AGENTS.md` come first, including the device register; where this file disagrees, the workspace file wins and this file should be corrected.
+On the maintainer's PC this repository sits in the Limited Underground workspace. The workspace's own `AGENTS.md`, in the folder above this repository, comes first, including the device register; where this file disagrees, the workspace file wins and this file should be corrected.
 
 ## How work happens
 

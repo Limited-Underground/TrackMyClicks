@@ -2,6 +2,8 @@
 
 These rules apply to people and AI assistants alike. Read [README](README.md), [Contributing](CONTRIBUTING.md) and [Current status](docs/PROJECT_STATUS.md) first.
 
+On the maintainer's PC this repository sits in the Limited Underground workspace. Its rules in `C:\Projects\LimitedUnderground\AGENTS.md` come first, including the device register; where this file disagrees, the workspace file wins and this file should be corrected.
+
 ## How work happens
 
 - Development is active. Work is tracked in the issues and the [TrackMyClicks Project](https://github.com/orgs/Limited-Underground/projects/17). Pick up an existing issue before opening a new one.
